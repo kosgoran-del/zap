@@ -76,6 +76,7 @@ function glumi(p, ms) { poza = p; pozaDo = Date.now() + ms; }
 function smjestiZapa() {
   var m = MJESTA[faza] || MJESTA.naslov, z = document.getElementById('zap');
   if (igraci.length > 4 && (faza === 'poredak' || faza === 'kraj')) m = [faza === 'kraj' ? 880 : 4, 0, .36];
+  z.style.transition = z.style.transform ? '' : 'none';
   z.style.transform = 'translate(' + m[0] + 'px,' + m[1] + 'px) scale(' + m[2] + ')';
 }
 setInterval(function () {
