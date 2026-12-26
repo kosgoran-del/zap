@@ -1,12 +1,24 @@
-var BOJE = ['crvena', 'plava', 'zelena', 'ljubicasta'];
-var HEX = ['#e8253c', '#2b78ee', '#1fc24a', '#9a35e0'];
+var BOJE = ['crvena', 'plava', 'zelena', 'ljubicasta', 'narancasta', 'tirkizna', 'roza', 'zuta'], MAX = BOJE.length;
+var HEX = ['#e8253c', '#2b78ee', '#1fc24a', '#9a35e0', '#ff8a00', '#12c4c4', '#ff4fb0', '#e8c200'];
 var TEME = ['Hrvatska', 'Sport', 'Glazba', 'Trivia', 'Film', 'Megakviz'];
 var RUNDE = [
-  { ime: 'Skupljanje bodova', opis: 'Svi odgovaraju. Svaki točan odgovor nosi 250 bodova.', n: 6 },
-  { ime: 'Najbrži prst', opis: 'Brži točan odgovor nosi više: 400, 300, 200, 100.', n: 6 }
+  { kljuc: 'skupljanje', ime: 'Skupljanje bodova', opis: 'Svi odgovaraju. Svaki točan odgovor nosi 250 bodova.', n: 10 },
+  { kljuc: 'bomba', tip: 'bomba', ime: 'Vruća bomba', opis: 'Točan odgovor predaje bombu dalje. Kod koga pukne, gubi 300 bodova.', n: 15 },
+  { kljuc: 'prst', ime: 'Najbrži prst', opis: 'Brži točan odgovor nosi više: 400, 300, 200, 100.', n: 6 },
+  { kljuc: 'pita', tip: 'pita', ime: 'Kremšnita u lice', opis: 'Najbrži točan baca kremšnitu. Dva pogotka i ispadaš!', n: 8 },
+  { kljuc: 'finale', ime: 'Zadnje odbrojavanje', opis: 'Postolja tonu. Brz i točan odgovor vas diže, pogreška spušta.', n: 10, finale: true }
 ];
-var DULJINE = [{ ime: 'Puna emisija', n: 6 }, { ime: 'Brza partija', n: 4 }], duljina = 0;
-var post = { vrijeme: 15, zvuk: true, auto: true, glazba: true };
+var DULJINE = [{ ime: 'Puna emisija', opis: '5 rundi za 2 do 4 igrača' }, { ime: 'Brza partija', opis: '3 runde' }], duljina = 0;
+var idx = 0, rbrRunde = 0, bombe = 0, drzi = '', fitilj = 0, tik = 0, baza = [];
+function tip() { return RUNDE[runda].tip || ''; }
+function nadji(id) { return igraci.filter(function (p) { return p.id === id; })[0]; }
+function zivi() { return igraci.filter(function (p) { return !p.ispao; }); }
+function igra(j) {
+  if (RUNDE[j].tip) return duljina === 0 && igraci.length > 1 && igraci.length < 5;
+  return !RUNDE[j].finale || igraci.length > 1;
+}
+function iducaRunda() { for (var j = runda + 1; j < RUNDE.length; j++) if (igra(j)) return j; return -1; }
+var post = { vrijeme: 15, zvuk: true, auto: true, glazba: true, glas: true, titlovi: true };
 try { var sp = JSON.parse(localStorage.getItem('zapPost') || '{}'); for (var kp in sp) post[kp] = sp[kp]; } catch (e) {}
 function spremi() { try { localStorage.setItem('zapPost', JSON.stringify(post)); } catch (e) {} }
 var T_PITANJE = +QS.t || post.vrijeme * 1000;
@@ -32,14 +44,63 @@ function zvuk(f, d, type, kasni, v) {
 }
 var fanfara = function () { [523, 659, 784, 1046].forEach(function (f, i) { zvuk(f, .3, 'square', i * .11); }); };
 
-/* ---------- background music ---------- */
-var glazba = new Audio('a/glazba.mp3'); glazba.loop = true;
+/* ---------- music and the host's voice ---------- */
+var glazba = new Audio(), glasA = new Audio(), traka = '', govorBr = 0, govor = null;
+glazba.loop = true;
 function svira() {
-  glazba.volume = faza === 'pitanje' || faza === 'tocno' ? .15 : .35;
-  // browsers allow sound only after the first OK
+  var t = faza === 'pitanje' || faza === 'tocno' ? (RUNDE[runda].finale ? 'napetost' : 'glazba') : 'glazba';
+  if (t !== traka) { traka = t; glazba.src = 'a/' + t + '.mp3'; }
+  glazba.volume = govor ? .07 : faza === 'pitanje' || faza === 'tocno' ? .18 : .35;
   if (post.glazba && AC) { if (glazba.paused) { var r = glazba.play(); if (r && r.catch) r.catch(function () {}); } }
   else if (!glazba.paused) glazba.pause();
 }
+function titl(t) {
+  var e = document.getElementById('titl');
+  var vidi = t && post.titlovi && (uIgri() || faza === 'kraj');
+  e.textContent = t || ''; e.style.display = vidi ? 'inline-block' : 'none';
+}
+// plays one recorded line; done() runs when it ends, unless another line or a skip replaced it
+function reci(datoteka, tekst, poslije) {
+  var br = ++govorBr, gotovo = false;
+  govor = { do: null };
+  var kraj = function () {
+    if (gotovo || br !== govorBr) return;
+    gotovo = true; govor = null; titl(''); svira();
+    if (poslije) poslije();
+  };
+  titl(tekst); svira();
+  var rezerva = function (ms) { za(ms, kraj); };
+  if (!GOVOR || !AC) return rezerva(tekst ? 900 + tekst.length * 45 : 2000);
+  glasA.onended = kraj; glasA.src = 'a/g/' + datoteka + '.mp3';
+  var r = glasA.play(); if (r && r.catch) r.catch(function () { if (br === govorBr) rezerva(2000); });
+  rezerva(14000);
+}
+function zap(k, poslije) { reci(k, RECI[k], poslije); }
+function utihni() { govorBr++; govor = null; glasA.pause(); titl(''); }
+function hsh(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return ('0000000' + h.toString(16)).slice(-8); }
+
+/* ---------- Zap on screen ---------- */
+var MJESTA = { naslov: [925, 250, 1], tema: [8, 0, .5], duljina: [960, 300, .85], prijava: [1140, 0, .42], najava: [20, 130, .8],
+  pitanje: [2, 62, .72], tocno: [2, 62, .72], gadjanje: [2, 62, .72], poredak: [20, 90, .7], kraj: [975, 100, .8] };
+var poza = '', pozaDo = 0, zapF = 0;
+function glumi(p, ms) { poza = p; pozaDo = Date.now() + ms; }
+function smjestiZapa() {
+  var m = MJESTA[faza] || MJESTA.naslov, z = document.getElementById('zap');
+  if (igraci.length > 4 && (faza === 'poredak' || faza === 'kraj')) m = [faza === 'kraj' ? 880 : 4, 0, .36];
+  z.style.transition = z.style.transform ? '' : 'none';
+  z.style.transform = 'translate(' + m[0] + 'px,' + m[1] + 'px) scale(' + m[2] + ')';
+}
+setInterval(function () {
+  if (pauza) return;
+  zapF++;
+  var f = zapF % 40 === 0 ? 1 : 0, sad = Date.now() < pozaDo;
+  if (sad && poza === 'slavi') f = zapF % 4 < 2 ? 7 : 8;
+  else if (govor) f = [2, 3, 4, 3, 2, 0][(zapF * 7 >> 1) % 6];
+  else if (sad && poza === 'zadirkuje') f = 9;
+  var z = document.getElementById('zap');
+  z.style.backgroundPosition = (-f * 300) + 'px 0';
+  z.style.marginTop = Math.round(Math.sin(zapF / 7) * 6) + 'px';
+}, 100);
 
 /* ---------- timers that respect pause ---------- */
 function za(ms, fn) { ceka.push({ ms: ms, fn: fn }); }
@@ -51,9 +112,15 @@ setInterval(function () {
     c.ms -= dt;
     if (c.ms <= 0) { var i = ceka.indexOf(c); if (i >= 0) { ceka.splice(i, 1); c.fn(); } }
   });
-  if (faza === 'pitanje' && P.otvoreno) {
+  if (faza === 'pitanje' && P.otvoreno && tip() === 'bomba') {
+    // hidden fuse: it only burns while a question is open, and ticks faster near the end
+    fitilj -= dt; tik -= dt;
+    if (tik <= 0) { tik = fitilj < 6000 ? 250 : fitilj < 15000 ? 500 : 1000; zvuk(1200, .03, 'square', 0, .05); }
+    if (fitilj <= 0) prasak(); else if (P.odg[drzi]) otkrijBombu();
+  } else if (faza === 'pitanje' && P.otvoreno) {
     P.ostalo -= dt;
     var b = document.querySelector('.bar b'); if (b) b.style.width = Math.max(0, P.ostalo / T_PITANJE * 100) + '%';
+    if (RUNDE[runda].finale) igraci.forEach(function (p) { if (!p.ispao) { p.h = Math.max(0, p.h - dt * .002); energija(p); } });
     if (P.ostalo <= 0 || svi()) otkrij();
   }
 }, 50);
@@ -65,15 +132,28 @@ function crtajLikove() {
   lik.className = faza === 'prijava' || faza === 'najava' || (faza === 'kraj' && igraci.length < 3) ? 'lik-veliki' : '';
   var vidljivi = faza !== 'naslov' && faza !== 'tema';
   if (!vidljivi) return;
-  var w = 1280 / Math.max(1, igraci.length);
+  var w = 1280 / Math.max(1, igraci.length), mj = Math.min(lik.className ? 1.32 : 1.18, w / 215);
+  if (igraci.length > 4) lik.className = 'mnogo';
   igraci.forEach(function (p, i) {
     var e = document.createElement('div'); e.className = 'p';
-    e.style.left = (w * i + w / 2 - 140) + 'px';
-    e.innerHTML = '<div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp)"></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
-    lik.appendChild(e); p.el = e; bodovi(p); oznaka(p, p.tekst, p.klasa);
+    e.style.left = (w * i + w / 2 - 140) + 'px'; e.style.transform = 'scale(' + mj + ')';
+    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
+    lik.appendChild(e); p.el = e; bodovi(p); energija(p); oznaka(p, p.tekst, p.klasa);
   });
+  if (uRundi()) znacke();
 }
 function bodovi(p) { if (p.el) { var e = p.el.querySelector('.n'); e.textContent = p.ime; var b = document.createElement('em'); b.textContent = p.bod; e.appendChild(b); } }
+function uFinalu() { return RUNDE[runda].finale && (faza === 'najava' || faza === 'pitanje' || faza === 'tocno'); }
+function uRundi() { return faza === 'pitanje' || faza === 'tocno' || faza === 'gadjanje'; }
+function energija(p) {
+  if (!p.el) return;
+  var f = uFinalu(), s = p.el.querySelector('.s'), n = p.el.querySelector('.n');
+  s.style.transform = f ? 'translateY(' + Math.round((100 - p.h) * 2.1) + 'px)' : '';
+  s.style.opacity = f && p.ispao ? 0 : 1;
+  var b = n.querySelector('u');
+  if (f && !b) { b = document.createElement('u'); n.appendChild(b); }
+  if (b) b.style.width = (f ? p.h : 0) + '%';
+}
 function oznaka(p, t, c) { p.tekst = t || ''; p.klasa = c || ''; if (p.el) p.el.querySelector('.d').innerHTML = t ? '<span class="' + p.klasa + '">' + t + '</span>' : ''; }
 function anim(p, a) { p.anim = a; p.f = 0; }
 setInterval(function () {
@@ -86,7 +166,7 @@ setInterval(function () {
       if (p.anim === 'stisce') { anim(p, 'ceka'); k = 0; a = ANIM.ceka; } else k = len - 1;
     }
     var fr = a[0] + k;
-    p.el.firstChild.style.backgroundPosition = (-(fr % 10) * 280) + 'px ' + (-(fr / 10 | 0) * 315) + 'px';
+    p.el.firstChild.firstChild.style.backgroundPosition = (-(fr % 10) * 280) + 'px ' + (-(fr / 10 | 0) * 315) + 'px';
   });
 }, 1000 / 12);
 
@@ -129,7 +209,7 @@ setInterval(function () {
 /* ---------- screens ---------- */
 function ekran(f, html, dim) {
   if (f !== faza) fok = '';
-  faza = f; S.className = dim ? 'dim' : ''; ui.innerHTML = html; crtajLikove(); fokus(); svira(); objavi();
+  faza = f; S.className = dim ? 'dim' : ''; ui.innerHTML = html; crtajLikove(); fokus(); smjestiZapa(); svira(); objavi();
 }
 function naslov() {
   ekran('naslov', '<div class="c logo" style="top:150px;font-size:230px">ZAP!</div><div class="c" style="top:408px;font-size:40px">obiteljski kviz</div>' +
@@ -152,10 +232,10 @@ function tema() {
 function odabirDuljine() {
   var h = '<div class="c" style="top:110px;font-size:56px">Koliko dugo igramo?</div>';
   DULJINE.forEach(function (d, i) {
-    h += '<div class="f tile" data-a="duljina' + i + '" style="left:' + (260 + i * 420) + 'px;top:270px">' + d.ime + '</div><div style="position:absolute;left:' + (260 + i * 420) + 'px;width:340px;top:420px;text-align:center;font-size:28px">po ' + d.n + ' pitanja u rundi</div>';
+    h += '<div class="f tile" data-a="duljina' + i + '" style="left:' + (260 + i * 420) + 'px;top:270px">' + d.ime + '</div><div style="position:absolute;left:' + (260 + i * 420) + 'px;width:340px;top:420px;text-align:center;font-size:28px">' + d.opis + '</div>';
   });
   h += gumb('natrag', 'Natrag', 'left:520px;top:540px;width:240px');
-  ekran('duljina', h, true); fokus('duljina' + duljina);
+  ekran('duljina', h, true); fokus('duljina' + duljina); zap('duljina');
 }
 function adresa() {
   var baza = QS.baza || location.href.split('?')[0].replace(/index\.html$/, '');
@@ -179,92 +259,248 @@ function stanjePrijave() {
     if (prazno) g.classList.remove('sel');
     fokus(prazno ? 'postavke' : 'pocni');
   } else if (prazno) g.classList.add('nema');
-  e.textContent = !spojen ? 'Spajam se na internet…' : igraci.length ? 'Igrača: ' + igraci.length + ' od 4' : 'Čekam prvog igrača · šifra ' + kod;
+  e.textContent = !spojen ? 'Spajam se na internet…' : igraci.length ? 'Igrača: ' + igraci.length + ' od ' + MAX : 'Čekam prvog igrača · šifra ' + kod;
+}
+function mijesaj(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.random() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function videna() { try { return JSON.parse(localStorage.getItem('zapVideno') || '[]'); } catch (e) { return []; } }
+function zapamti(v) { try { localStorage.setItem('zapVideno', JSON.stringify(v)); } catch (e) {} }
+// questions not seen on this TV come first
+function napuni() {
+  var v = videna();
+  var novo = baza.filter(function (q) { return v.indexOf(q[0]) < 0; });
+  if (!novo.length) { zapamti(v.filter(function (x) { return !baza.some(function (q) { return q[0] === x; }); })); novo = baza.slice(); }
+  pitanja = mijesaj(novo).concat(mijesaj(baza.filter(function (q) { return novo.indexOf(q) < 0; })));
+  idx = 0;
+}
+function iducePitanje() {
+  if (idx >= pitanja.length) napuni();
+  var q = pitanja[idx++], o = mijesaj(q.slice(1, 5)), v = videna();
+  if (v.indexOf(q[0]) < 0) { v.push(q[0]); zapamti(v); }
+  return { q: q[0], o: o, t: o.indexOf(q[1]), obj: q[5] || '' };
 }
 function pocni() {
-  var baza = [];
+  baza = [];
   TEME.slice(0, 5).forEach(function (t, i) { if (n === 5 || n === i) PITANJA[t].forEach(function (q) { baza.push(q); }); });
-  var videno = [];
-  try { videno = JSON.parse(localStorage.getItem('zapVideno') || '[]'); } catch (e) {}
-  function mijesaj(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.random() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  var novo = mijesaj(baza.filter(function (q) { return videno.indexOf(q[0]) < 0; }));
-  var treba = DULJINE[duljina].n * RUNDE.length;
-  RUNDE.forEach(function (r) { r.n = DULJINE[duljina].n; });
-  if (novo.length < treba) {
-    videno = videno.filter(function (v) { return !baza.some(function (q) { return q[0] === v; }); });
-    novo = novo.concat(mijesaj(baza.filter(function (q) { return novo.indexOf(q) < 0; })));
-  }
-  pitanja = novo.slice(0, treba).map(function (q) {
-    var o = mijesaj(q.slice(1)); videno.push(q[0]);
-    return { q: q[0], o: o, t: o.indexOf(q[1]) };
-  });
-  try { localStorage.setItem('zapVideno', JSON.stringify(videno)); } catch (e) {}
-  igraci.forEach(function (p) { p.bod = 0; });
+  napuni();
+  igraci.forEach(function (p) { p.bod = 0; p.ispao = 0; p.h = 0; p.pog = 0; });
+  redIspada = 0; finaleIgrano = false; rbrRunde = 0; utihni();
   primi();
   runda = 0; br = 0; P = null; najava();
 }
+var redIspada = 0, finaleIgrano = false, brPitanja = 0;
+var GOVOR = !!QS.govor; // the host's voice stays off until Goran picks one
 var IZBORNIK = '<div class="f gumb mali" data-a="izbornik" style="left:540px;top:6px;width:200px">Izbornik</div>';
 function primi() {
-  cekaju.splice(0).forEach(function (p) { if (igraci.length < 4) igraci.push(p); });
+  cekaju.splice(0).forEach(function (p) { if (igraci.length < MAX) { p.h = 0; p.ispao = 0; igraci.push(p); } });
 }
 function najava() {
   var r = RUNDE[runda];
-  primi();
+  if (r.finale) {
+    // the more points, the higher the starting podium
+    var naj = Math.max(1, Math.max.apply(null, igraci.map(function (p) { return p.bod; })));
+    finaleIgrano = true;
+    igraci.forEach(function (p) { p.h = Math.round(55 + 45 * p.bod / naj); p.ispao = 0; });
+  } else primi();
+  rbrRunde++; redIspada = 0; bombe = 0; drzi = '';
+  igraci.forEach(function (p) { p.pog = 0; if (!r.finale) p.ispao = 0; });
   igraci.forEach(function (p) { oznaka(p, ''); anim(p, 'ceka'); });
-  ekran('najava', '<div class="c" style="top:100px;font-size:34px;color:#35e0ff">' + (runda + 1) + '. runda</div><div class="c logo" style="top:160px;font-size:86px">' + r.ime + '</div><div class="c" style="top:290px;font-size:34px">' + r.opis + '</div>' + IZBORNIK, true);
-  fanfara(); br = 0; za(4500, pitanje);
+  ekran('najava', '<div class="c" style="top:100px;font-size:34px;color:#35e0ff">' + rbrRunde + '. runda</div><div class="c logo" style="top:160px;font-size:76px">' + r.ime + '</div><div class="c" style="top:290px;left:260px;width:760px;font-size:34px">' + r.opis + '</div>' + IZBORNIK, true);
+  fanfara(); br = 0; zap(r.kljuc, function () { za(r.tip ? 2500 : 800, pitanje); });
 }
 function pitanje() {
-  var prvo = 0; for (var i = 0; i < runda; i++) prvo += RUNDE[i].n;
-  var x = pitanja[prvo + br];
+  utihni();
+  var x = iducePitanje();
   T_PITANJE = +QS.t || post.vrijeme * 1000;
-  P = { broj: prvo + br + 1, x: x, otvoreno: false, ostalo: T_PITANJE, odg: {}, red: [] };
-  igraci.forEach(function (p) { oznaka(p, ''); anim(p, 'ceka'); });
-  var h = '<div style="position:absolute;top:10px;left:110px;font-size:24px;color:#35e0ff">' + RUNDE[runda].ime + ' · ' + (br + 1) + '/' + RUNDE[runda].n + '</div><div style="position:absolute;top:10px;right:110px;font-size:24px;color:#35e0ff">' + TEME[n] + '</div><div class="q" id="pq"></div>';
+  P = { broj: ++brPitanja, x: x, otvoreno: false, ostalo: T_PITANJE, odg: {}, red: [] };
+  igraci.forEach(function (p) { oznaka(p, p.ispao ? 'ispao' : '', 'x'); anim(p, 'ceka'); });
+  if (tip() === 'bomba' && !nadji(drzi)) {
+    drzi = igraci[Math.random() * igraci.length | 0].id;
+    fitilj = +QS.fitilj || 12000 + Math.random() * 13000;
+  }
+  var brojac = tip() === 'bomba' ? 'bomba ' + (bombe + 1) + '/3' : (br + 1) + (RUNDE[runda].tip || RUNDE[runda].finale ? '' : '/' + RUNDE[runda].n);
+  var h = '<div style="position:absolute;top:10px;left:230px;font-size:24px;color:#35e0ff">' + RUNDE[runda].ime + ' · ' + brojac + '</div><div style="position:absolute;top:10px;right:110px;font-size:24px;color:#35e0ff">' + TEME[n] + '</div><div class="q" id="pq"></div>';
   x.o.forEach(function (o, i) {
-    h += '<div class="o a' + i + ' off" id="o' + i + '" style="left:' + (105 + (i % 2) * 545) + 'px;top:' + (204 + (i / 2 | 0) * 94) + 'px"><i>' + 'ABCD'[i] + '</i><span></span></div>';
+    h += '<div class="o a' + i + ' off" id="o' + i + '" style="left:' + (230 + (i % 2) * 468) + 'px;top:' + (204 + (i / 2 | 0) * 94) + 'px"><i>' + 'ABCD'[i] + '</i><span></span></div>';
   });
-  h += '<div class="bar"><b></b></div>' + IZBORNIK;
-  ekran('pitanje', h);
+  h += (tip() === 'bomba' ? '' : '<div class="bar"><b></b></div>') + IZBORNIK;
+  ekran('pitanje', h); znacke();
   document.getElementById('pq').textContent = x.q;
   x.o.forEach(function (o, i) { document.querySelector('#o' + i + ' span').textContent = o; });
-  za(2200, function () {
+  var otvori = function () {
+    if (P.otvoreno || faza !== 'pitanje') return;
     P.otvoreno = true;
     x.o.forEach(function (o, i) { document.getElementById('o' + i).classList.remove('off'); });
     zvuk(880, .15, 'triangle'); objavi();
+  };
+  var p0 = P;
+  za(500, function () { reci(hsh(x.q), '', function () { za(300, function () { if (P === p0) otvori(); }); }); });
+}
+/* ---------- hot potato ---------- */
+function predaj(id) {
+  var i = igraci.indexOf(nadji(id));
+  drzi = igraci[(i + 1) % igraci.length].id; znacke();
+}
+function otkrijBombu() {
+  if (!P.otvoreno) return;
+  P.otvoreno = false; faza = 'tocno';
+  var x = P.x, p = nadji(drzi), o = p && P.odg[p.id], ok = !!o && o.c === x.t;
+  if (p) { oznaka(p, ok ? 'predaje!' : 'ostaje mu!', ok ? 'g' : 'x'); anim(p, ok ? 'slavi' : 'tuga'); }
+  if (o) document.getElementById('o' + o.c).classList.add('off');
+  if (ok) { var el = document.getElementById('o' + x.t); el.classList.remove('off'); el.classList.add('ok'); zvuk(990, .2, 'triangle'); }
+  else zvuk(180, .4, 'sawtooth');
+  objavi();
+  var p0 = P;
+  za(1100, function () { if (P !== p0) return; if (ok) predaj(p.id); objavi(); za(500, function () { if (P === p0) dalje(); }); });
+}
+function prasak() {
+  P.otvoreno = false; faza = 'tocno'; bombe++;
+  var p = nadji(drzi);
+  if (p) { p.bod = Math.max(0, p.bod - 300); bodovi(p); oznaka(p, '-300', 'x'); anim(p, 'tuga'); znacke('prasak'); }
+  [80, 60, 45].forEach(function (f, i) { zvuk(f, .8, 'sawtooth', i * .05, .2); });
+  glumi('zadirkuje', 3000); drzi = ''; objavi();
+  var p0 = P;
+  za(600, function () { zap('buum', function () { za(1200, function () { if (P === p0) dalje(); }); }); });
+}
+
+/* ---------- pie fight ---------- */
+function gadjaj(bacac) {
+  var mete = zivi().filter(function (p) { return p !== bacac; });
+  if (!mete.length) return dalje();
+  faza = 'gadjanje';
+  P.baca = bacac.id; P.mete = mete.map(function (p) { return p.id; }); P.cilj = 0; P.koraka = 0; P.baceno = false;
+  igraci.forEach(function (p) { oznaka(p, p.ispao ? 'ispao' : p === bacac ? 'gađa!' : '', p === bacac ? 'g' : 'x'); anim(p, 'ceka'); });
+  znacke(); objavi();
+  var p0 = P;
+  var korak = function () {
+    if (P !== p0 || P.baceno || faza !== 'gadjanje') return;
+    if (++P.koraka > 12) return baci();
+    P.cilj = (P.cilj + 1) % P.mete.length; znacke(); zvuk(700, .05);
+    za(+QS.korak || 900, korak);
+  };
+  za(1500, korak);
+}
+function baci() {
+  if (faza !== 'gadjanje' || P.baceno) return;
+  P.baceno = true;
+  var m = nadji(P.mete[P.cilj]), p0 = P;
+  if (m) {
+    m.pog++; anim(m, 'tuga'); znacke('pljas');
+    if (m.pog >= 2) { m.ispao = ++redIspada; oznaka(m, 'ispao', 'x'); } else oznaka(m, 'pogodak!', 'x');
+    zvuk(150, .25, 'sawtooth', 0, .2); zvuk(420, .15, 'triangle', .1); glumi('slavi', 2500);
+  }
+  objavi();
+  za(2200, function () { if (P === p0) dalje(); });
+}
+function krajPite() {
+  var red = igraci.slice().sort(function (a, b) {
+    return (a.ispao ? 1 : 0) - (b.ispao ? 1 : 0) || (b.ispao || 0) - (a.ispao || 0) || a.pog - b.pog || b.bod - a.bod;
+  });
+  faza = 'tocno'; P.otvoreno = false; ceka = [];
+  red.forEach(function (p, i) {
+    var d = [1000, 500, 250, 0][i] || 0;
+    p.bod += d; p.ispao = 0; p.pog = 0; bodovi(p); oznaka(p, '+' + d, d ? '' : 'x'); anim(p, i ? 'tuga' : 'slavi');
+  });
+  znacke(); fanfara(); objavi();
+  var p0 = P;
+  za(3500, function () { if (P === p0) krajRunde(); });
+}
+
+/* ---------- bomb, target and cream over the characters ---------- */
+var BOMBA = '<svg viewBox="0 0 100 100"><circle cx="46" cy="58" r="33" fill="#1b1b2b" stroke="#fff" stroke-width="4"/><rect x="58" y="20" width="18" height="16" rx="3" transform="rotate(40 67 28)" fill="#555a70"/><path d="M72 24q8-18 20-10" fill="none" stroke="#e8c27a" stroke-width="5"/><path class="iskra" d="M92 2l3 9 9 1-8 6 3 9-8-5-8 6 3-10-7-6 9-1z" fill="#ffe628" stroke="#ff2e88" stroke-width="2"/><circle cx="34" cy="47" r="8" fill="#fff" opacity=".5"/></svg>';
+var META = '<svg viewBox="0 0 100 100" fill="none" stroke="#ff2e88" stroke-width="7"><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="16"/><path d="M50 2v26M50 72v26M2 50h26M72 50h26"/></svg>';
+var KREMA = '<svg viewBox="0 0 100 100"><g fill="#fff6d8" stroke="#e0b765" stroke-width="3"><path d="M50 14c10-6 18 6 22 12 14-2 20 14 10 22 12 10 2 28-12 24 0 16-20 20-26 8-10 12-30 4-26-10-16 0-18-20-6-26-10-12 4-30 18-22 2-8 10-12 20-8z"/></g><g fill="#c98a3c"><path d="M30 30l26-6 4 12-26 6zM58 60l20-4 3 11-20 4z"/></g><g fill="#fff"><circle cx="14" cy="80" r="6"/><circle cx="90" cy="24" r="5"/><circle cx="86" cy="84" r="7"/></g></svg>';
+function znacke(efekt) {
+  igraci.forEach(function (p) {
+    if (!p.el) return;
+    var e = p.el.querySelector('.m');
+    if (!e) { e = document.createElement('div'); p.el.appendChild(e); }
+    var h = '', k = 'm';
+    if (tip() === 'bomba') {
+      if (p.id === drzi) h = BOMBA;
+      else if (efekt === 'prasak' && p.tekst === '-300') { h = '<div class="bum">BUM!</div>'; k = 'm'; }
+      else if (e.querySelector('.bum') && efekt !== 'prasak') h = '';
+    } else if (tip() === 'pita') {
+      var meta = faza === 'gadjanje' && P.mete[P.cilj] === p.id;
+      if (p.pog) h = '<div class="krema' + (p.pog > 1 ? ' dvije' : '') + '">' + KREMA + '</div>';
+      if (meta && !P.baceno) h += '<div class="meta">' + META + '</div>';
+    }
+    if (e.innerHTML !== h) e.innerHTML = h;
+    e.className = k;
   });
 }
+
+function krajRunde() {
+  ceka = []; drzi = '';
+  if (iducaRunda() >= 0) return poredak();
+  kraj();
+}
 function svi() {
-  var a = igraci.filter(function (p) { return p.ziv > Date.now() - 12000; });
+  var a = igraci.filter(function (p) { return !p.ispao && p.ziv > Date.now() - 12000; });
   return a.length > 0 && a.every(function (p) { return P.odg[p.id]; });
 }
 function otkrij() {
   if (!P.otvoreno) return;
+  if (tip() === 'bomba') return otkrijBombu();
   P.otvoreno = false; faza = 'tocno';
   var x = P.x, tocni = igraci.filter(function (p) { return P.odg[p.id] && P.odg[p.id].c === x.t; });
   tocni.sort(function (a, b) { return P.odg[a.id].ms - P.odg[b.id].ms; });
   igraci.forEach(function (p) {
-    var o = P.odg[p.id], i = tocni.indexOf(p), d = i < 0 ? 0 : runda === 0 ? 250 : [400, 300, 200, 100][i] || 100;
-    p.bod += d; bodovi(p);
-    if (i >= 0) { oznaka(p, '+' + d); anim(p, 'slavi'); }
+    var o = P.odg[p.id], i = tocni.indexOf(p), d = i < 0 ? 0 : RUNDE[runda].kljuc === 'skupljanje' ? 250 : [400, 300, 200, 100][i] || 100;
+    if (tip() === 'pita') {
+      if (p.ispao) return oznaka(p, 'ispao', 'x');
+      oznaka(p, i === 0 ? 'najbrži!' : i > 0 ? 'točno' : o ? 'ABCD'[o.c] + ' ✗' : 'bez odgovora', i === 0 ? 'g' : i > 0 ? '' : 'x');
+      return anim(p, i >= 0 ? 'slavi' : 'tuga');
+    }
+    var finale = RUNDE[runda].finale;
+    if (finale) {
+      if (p.ispao) return oznaka(p, '');
+      d = 0;
+      if (i === 0) p.h = Math.min(100, p.h + 25);
+      else if (o && i < 0) p.h = Math.max(0, p.h - 18);
+    }
+    p.bod += d; bodovi(p); energija(p);
+    if (i >= 0) { oznaka(p, finale ? (i === 0 ? 'gore!' : 'točno') : '+' + d); anim(p, 'slavi'); }
     else { oznaka(p, o ? 'ABCD'[o.c] + ' ✗' : 'bez odgovora', 'x'); anim(p, 'tuga'); }
   });
   x.o.forEach(function (o, i) { document.getElementById('o' + i).classList.add(i === x.t ? 'ok' : 'off'); });
+  var bar = document.querySelector('.bar');
+  if (bar && x.obj) { bar.className = 'obj'; bar.textContent = x.obj; }
   if (tocni.length) fanfara(); else { zvuk(180, .5, 'sawtooth'); zvuk(130, .6, 'sawtooth', .18); }
+  var ispali = RUNDE[runda].finale ? izbaciPotonule() : 0;
+  var izbor = Math.random() * 3 | 0;
+  glumi(tocni.length ? 'slavi' : 'zadirkuje', 4000);
   objavi();
-  za(5000, dalje);
+  if (tip() === 'pita') { var p0 = P; za(1800, function () { if (P !== p0) return; if (tocni.length) gadjaj(tocni[0]); else dalje(); }); return; }
+  za(700, function () { zap(ispali ? 'ispao' : (tocni.length ? 'tocno' : 'netocno') + izbor, function () { za(x.obj ? 3500 : 1800, dalje); }); });
+}
+function izbaciPotonule() {
+  var zivi = igraci.filter(function (p) { return !p.ispao; });
+  var tonu = zivi.filter(function (p) { return p.h <= 0; });
+  // if everybody sinks at once, the one with most points stays up
+  if (tonu.length && tonu.length === zivi.length) tonu = tonu.sort(function (a, b) { return b.bod - a.bod; }).slice(1);
+  if (tonu.length) redIspada++;
+  tonu.forEach(function (p) { p.ispao = redIspada; oznaka(p, 'ispao', 'x'); energija(p); });
+  return tonu.length;
 }
 function dalje() {
   br++;
+  if (tip() === 'bomba') {
+    // the questions of a round never run out before the third bomb
+    if (bombe >= 3 || (igraci.length < 2)) return krajRunde();
+    return pitanje();
+  }
+  if (tip() === 'pita') return zivi().length <= 1 || br >= RUNDE[runda].n ? krajPite() : pitanje();
+  if (RUNDE[runda].finale) return zivi().length <= 1 || br >= RUNDE[runda].n ? kraj() : pitanje();
   if (br < RUNDE[runda].n) return pitanje();
-  if (runda < RUNDE.length - 1) return poredak();
-  kraj();
+  krajRunde();
 }
-function ljestvica() { return igraci.slice().sort(function (a, b) { return b.bod - a.bod; }); }
+function mjesto(p) { return finaleIgrano ? (p.ispao || 1000) * 1000 + (p.h || 0) : p.bod; }
+function ljestvica() { return igraci.slice().sort(function (a, b) { return mjesto(b) - mjesto(a) || b.bod - a.bod; }); }
 function redovi(top) {
   var h = '';
   ljestvica().forEach(function (p, i) {
-    h += '<div class="red" style="top:' + (top + i * 72) + 'px;border-color:' + HEX[p.boja] + '">' + (i + 1) + '. <span data-ime="' + i + '"></span><b>' + p.bod + '</b></div>';
+    var dva = igraci.length > 4;
+    h += '<div class="red" style="top:' + (top + (dva ? i % 4 : i) * 62) + 'px;' + (dva ? 'left:' + (i < 4 ? 130 : 660) + 'px;width:490px;' : '') + 'border-color:' + HEX[p.boja] + '">' + (i + 1) + '. <span data-ime="' + i + '"></span><b>' + p.bod + '</b></div>';
   });
   return h;
 }
@@ -272,30 +508,32 @@ function imena() { ljestvica().forEach(function (p, i) { var e = ui.querySelecto
 function poredak() {
   igraci.forEach(function (p) { oznaka(p, ''); anim(p, 'ceka'); });
   ekran('poredak', '<div class="c" style="top:40px;font-size:56px">Poredak</div>' + redovi(130) + IZBORNIK, true); imena();
-  za(6000, novaRunda);
+  zap('poredak', function () { za(3500, novaRunda); });
 }
-function novaRunda() { runda++; najava(); }
+function novaRunda() { utihni(); var j = iducaRunda(); if (j < 0) return kraj(); runda = j; najava(); }
 function preskoci() {
+  utihni();
   if (faza === 'najava') { ceka = []; pitanje(); }
-  else if (faza === 'pitanje' || faza === 'tocno') { ceka = []; P.otvoreno = false; dalje(); }
+  else if (faza === 'pitanje' || faza === 'tocno' || faza === 'gadjanje') { ceka = []; P.otvoreno = false; if (tip() === 'bomba') { bombe++; drzi = ''; } dalje(); }
   else if (faza === 'poredak') { ceka = []; novaRunda(); }
 }
 function kraj() {
-  var l = ljestvica(), prvi = l.filter(function (p) { return p.bod === l[0].bod; });
+  utihni();
+  var l = ljestvica(), prvi = l.filter(function (p) { return mjesto(p) === mjesto(l[0]) && p.bod === l[0].bod; });
   igraci.forEach(function (p) { var w = prvi.indexOf(p) >= 0; oznaka(p, w ? 'POBJEDA!' : '', 'g'); anim(p, w ? 'slavi' : 'tuga'); });
   ekran('kraj', '<div class="c logo" style="top:36px;font-size:74px" id="pob"></div>' + redovi(132) + '', true); imena();
   document.getElementById('pob').textContent = prvi.map(function (p) { return p.ime; }).join(' i ');
   primi();
-  ui.insertAdjacentHTML('beforeend', gumb('ponovno', 'Igraj ponovno', 'left:20px;top:150px;width:310px') + gumb('drugi', 'Drugi kviz', 'left:20px;top:250px;width:310px') + gumb('postavke', 'Postavke', 'left:950px;top:150px;width:310px'));
+  ui.insertAdjacentHTML('beforeend', gumb('ponovno', 'Igraj ponovno', 'left:16px;top:10px;width:260px;height:56px;line-height:48px') + gumb('drugi', 'Drugi kviz', 'left:16px;top:74px;width:260px;height:56px;line-height:48px') + gumb('postavke', 'Postavke', 'left:1030px;top:10px;width:230px;height:56px;line-height:48px'));
   fokus('ponovno'); crtajLikove();
-  fanfara(); za(600, fanfara);
+  fanfara(); za(600, fanfara); glumi('slavi', 8000); za(900, function () { zap('kraj'); });
 }
 
 /* ---------- messages ---------- */
 function objavi() {
   if (!veza) return;
   var stanjeIgre = {
-    e: sesija, s: ++rbr, cekaju: cekaju.map(function (p) { return p.id; }), izbaceni: izbaceni,
+    e: sesija, s: ++rbr, tip: P && uRundi() ? tip() : '', drzi: tip() === 'bomba' && uRundi() ? drzi : '', baca: faza === 'gadjanje' && !P.baceno ? P.baca : '', ispali: uFinalu() || (tip() === 'pita' && uRundi()) ? igraci.filter(function (p) { return p.ispao; }).map(function (p) { return p.id; }) : [], cekaju: cekaju.map(function (p) { return p.id; }), izbaceni: izbaceni,
     f: faza, q: P ? P.broj : 0, open: !!(P && P.otvoreno), pauza: pauza, t: P && faza === 'tocno' ? P.x.t : -1,
     igraci: igraci.map(function (p) { return { id: p.id, ime: p.ime, boja: p.boja, bod: p.bod, odg: P && P.odg[p.id] ? P.odg[p.id].c : -1 }; })
   };
@@ -310,12 +548,12 @@ function poruka(m) {
   if (m.vrsta === 'ulaz') {
     if (!p) {
       var svih = igraci.concat(cekaju);
-      if (svih.length >= 4) return;
-      var boja = m.boja % 4 || 0;
-      while (svih.some(function (x) { return x.boja === boja; })) boja = (boja + 1) % 4;
+      if (svih.length >= MAX) return;
+      var boja = m.boja % MAX || 0;
+      while (svih.some(function (x) { return x.boja === boja; })) boja = (boja + 1) % MAX;
       p = { id: m.id, ime: String(m.ime || 'Igrač').slice(0, 10), boja: boja, bod: 0, anim: 'ceka', f: 0 };
       // late players join between rounds
-      if (faza === 'pitanje' || faza === 'tocno') cekaju.push(p);
+      if (uRundi() || uFinalu() || (uIgri() && faza !== 'poredak' && tip())) cekaju.push(p);
       else { igraci.push(p); crtajLikove(); stanjePrijave(); }
       zvuk(660, .12); zvuk(990, .18, 'square', .1);
     }
@@ -324,7 +562,8 @@ function poruka(m) {
   if (!p) return;
   p.ziv = Date.now();
   if (m.vrsta === 'tipkalo' && (faza === 'prijava' || faza === 'kraj')) { anim(p, 'stisce'); zvuk(300 + p.boja * 110, .25); }
-  if (m.vrsta === 'odg' && faza === 'pitanje' && P.otvoreno && !pauza && m.q === P.broj && !P.odg[p.id] && m.c >= 0 && m.c < 4) {
+  if (m.vrsta === 'tipkalo' && faza === 'gadjanje' && !pauza && p.id === P.baca && P.koraka > 0) baci();
+  if (m.vrsta === 'odg' && faza === 'pitanje' && P.otvoreno && !pauza && m.q === P.broj && !P.odg[p.id] && !p.ispao && (tip() !== 'bomba' || p.id === drzi) && m.c >= 0 && m.c < 4) {
     P.odg[p.id] = { c: m.c | 0, ms: +m.ms || 1e9 };
     anim(p, 'stisce'); oznaka(p, 'odgovorio', 'g'); zvuk(300 + p.boja * 110, .2); objavi();
   }
@@ -335,11 +574,12 @@ izravna = izravnoTV(kod, poruka);
 setInterval(objavi, 1500);
 
 /* ---------- menus ---------- */
-function uIgri() { return faza === 'najava' || faza === 'pitanje' || faza === 'tocno' || faza === 'poredak'; }
+function uIgri() { return faza === 'najava' || uRundi() || faza === 'poredak'; }
 function izbornik(vrsta) {
   var staro = document.getElementById('meni'), prije = meni;
   if (staro) S.removeChild(staro);
   meni = vrsta; pauza = !!vrsta && uIgri();
+  if (pauza) glasA.pause(); else if (govor && glasA.paused && glasA.src && post.glas) { var rr = glasA.play(); if (rr && rr.catch) rr.catch(function () {}); }
   if (!vrsta) { fok = ''; fokus(uIgri() ? 'izbornik' : ''); objavi(); return; }
   var st = [], naslovM = '';
   if (vrsta === 'pauza') {
@@ -347,7 +587,8 @@ function izbornik(vrsta) {
     st = [['nastavi', 'Nastavi'], ['preskoci', faza === 'pitanje' ? 'Preskoči pitanje' : 'Preskoči'], ['postavke', 'Postavke'], ['drugi', 'Izađi na odabir kviza']];
   } else if (vrsta === 'postavke') {
     naslovM = 'Postavke';
-    st = [['vrijeme', 'Vrijeme za odgovor: ' + post.vrijeme + ' s'], ['zvuk', 'Zvučni efekti: ' + (post.zvuk ? 'uključeni' : 'isključeni')], ['glazba', 'Glazba: ' + (post.glazba ? 'uključena' : 'isključena')],
+    st = [['vrijeme', 'Vrijeme za odgovor: ' + post.vrijeme + ' s'], ['zvuk', 'Zvučni efekti: ' + (post.zvuk ? 'da' : 'ne')], ['glazba', 'Glazba: ' + (post.glazba ? 'da' : 'ne')], 
+      ['titlovi', 'Titlovi: ' + (post.titlovi ? 'da' : 'ne')],
       ['auto', 'Samostalno kruženje: ' + (post.auto ? 'uključeno' : 'isključeno')], ['izbaci', 'Izbaci igrača'], ['zatvori', 'Natrag']];
   } else {
     naslovM = 'Koga izbacujemo?';
@@ -367,18 +608,20 @@ function izbaci(i) {
   izbaceni.push(p.id);
   [igraci, cekaju].forEach(function (l) { var k = l.indexOf(p); if (k >= 0) l.splice(k, 1); });
   if (P) delete P.odg[p.id];
+  if (drzi === p.id) drzi = igraci.length ? igraci[0].id : '';
+  if (faza === 'gadjanje' && !P.baceno && (P.baca === p.id || P.mete.indexOf(p.id) >= 0)) { P.baceno = true; var p0 = P; za(500, function () { if (P === p0) dalje(); }); }
   crtajLikove(); stanjePrijave();
   if (!igraci.length && !cekaju.length && uIgri()) return izadji();
   izbornik('izbaci');
 }
-function izadji() { izbornik(null); ceka = []; P = null; primi(); igraci.forEach(function (p) { oznaka(p, ''); anim(p, 'ceka'); }); tema(); }
+function izadji() { izbornik(null); utihni(); ceka = []; P = null; primi(); igraci.forEach(function (p) { oznaka(p, ''); anim(p, 'ceka'); }); tema(); }
 function natragIzPostavki() { if (uIgri()) izbornik('pauza'); else { izbornik(null); if (faza === 'naslov') stanjeDaljinskog(); } }
 
 /* ---------- remote control ---------- */
 function radnja(a) {
-  if (a === 'igraj') { fanfara(); tema(); }
+  if (a === 'igraj') { fanfara(); tema(); zap('uvod', function () { if (faza === 'tema') zap('kviz'); }); }
   else if (a.indexOf('tema') === 0) { n = +a.slice(4); odabirDuljine(); }
-  else if (a.indexOf('duljina') === 0) { duljina = +a.slice(7); prijava(); }
+  else if (a.indexOf('duljina') === 0) { duljina = +a.slice(7); prijava(); zap('prijava'); }
   else if (a === 'pocni') { if (igraci.length) pocni(); }
   else if (a === 'ponovno') pocni();
   else if (a === 'drugi') izadji();
@@ -388,7 +631,7 @@ function radnja(a) {
   else if (a === 'postavke') izbornik('postavke');
   else if (a === 'vrijeme') { var v = [10, 15, 20, 30]; post.vrijeme = v[(v.indexOf(post.vrijeme) + 1) % 4]; spremi(); izbornik('postavke'); }
   else if (a === 'zvuk') { post.zvuk = !post.zvuk; spremi(); izbornik('postavke'); }
-  else if (a === 'glazba') { post.glazba = !post.glazba; spremi(); svira(); izbornik('postavke'); }
+  else if (a === 'glazba' || a === 'glas' || a === 'titlovi') { post[a] = !post[a]; spremi(); if (a === 'glas' && !post.glas) glasA.pause(); svira(); izbornik('postavke'); }
   else if (a === 'auto') { post.auto = !post.auto; spremi(); izbornik('postavke'); }
   else if (a === 'izbaci') izbornik('izbaci');
   else if (a.indexOf('van') === 0) izbaci(+a.slice(3));
