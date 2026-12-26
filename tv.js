@@ -77,12 +77,36 @@ var fanfara = function () { [523, 659, 784, 1046].forEach(function (f, i) { zvuk
 var glazba = new Audio(), glasA = new Audio(), traka = '', govorBr = 0, govor = null;
 glazba.loop = true;
 var PJESME = { skupljanje: 'glazba', bomba: 'bomba', prst: 'prst', pita: 'pita', finale: 'napetost', sat: 'prst' };
+var istek = new Audio('a/istek.mp3'), napeto = false;
+istek.preload = 'auto';
+// the last five seconds: drumming heartbeat, a big number and a red bar
+function drama(ms) {
+  var da = ms > 0 && ms <= 5000, e = document.getElementById('odbroj');
+  if (!da) {
+    if (e) e.parentNode.removeChild(e);
+    var b = document.querySelector('.bar'); if (b) b.classList.remove('hitno');
+    var s = document.getElementById('sek'); if (s) s.classList.remove('hitno');
+    if (napeto) { napeto = false; istek.pause(); svira(); }
+    return;
+  }
+  if (!napeto) {
+    napeto = true; svira();
+    if (post.zvuk && AC) { try { istek.currentTime = (5000 - ms) / 1000; } catch (er) {} istek.volume = .9; var r = istek.play(); if (r && r.catch) r.catch(function () {}); }
+  }
+  var bar = document.querySelector('.bar'); if (bar) bar.classList.add('hitno');
+  var broj = Math.ceil(ms / 1000);
+  if (tip() === 'sat') { var sk = document.getElementById('sek'); if (sk) sk.classList.add('hitno'); return; }
+  if (!e || e.textContent !== String(broj)) {
+    if (e) e.parentNode.removeChild(e);
+    ui.insertAdjacentHTML('beforeend', '<div id="odbroj">' + broj + '</div>');
+  }
+}
 function svira() {
   var u = uRundi();
   var t = u ? PJESME[RUNDE[runda].kljuc] : faza === 'poredak' ? 'poredak' : faza === 'kraj' ? 'pobjeda' : 'izbornik';
   if (t !== traka) { traka = t; glazba.src = 'a/' + t + '.mp3'; }
   if (t !== 'bomba') glazba.playbackRate = 1;
-  glazba.volume = govor && GOVOR ? .07 : u ? .2 : .35;
+  glazba.volume = napeto ? .04 : govor && GOVOR ? .07 : u ? .2 : .35;
   if (post.glazba && AC) { if (glazba.paused) { var r = glazba.play(); if (r && r.catch) r.catch(function () {}); } }
   else if (!glazba.paused) glazba.pause();
 }
@@ -160,6 +184,7 @@ setInterval(function () {
   });
   if (faza === 'pitanje' && P.otvoreno && tip() === 'sat') {
     sat = Math.max(0, sat - dt); crtajSat();
+    if (sat <= 0 && !P.odg[igraci[0].id]) ucinak('gong', .8);
     if (sat <= 0 || P.odg[igraci[0].id]) otkrij();
   } else if (faza === 'pitanje' && P.otvoreno && tip() === 'bomba') {
     // hidden fuse: it only burns while a question is open, and ticks faster near the end
@@ -171,8 +196,10 @@ setInterval(function () {
     P.ostalo -= dt;
     var b = document.querySelector('.bar b'); if (b) b.style.width = Math.max(0, P.ostalo / T_PITANJE * 100) + '%';
     if (RUNDE[runda].finale) igraci.forEach(function (p) { if (!p.ispao) { p.h = Math.max(0, p.h - dt * .002); energija(p); } });
+    if (P.ostalo <= 0 && !svi()) ucinak('gong', .8);
     if (P.ostalo <= 0 || svi()) otkrij();
   }
+  drama(faza === 'pitanje' && P.otvoreno ? (tip() === 'sat' ? sat : tip() === 'bomba' ? 0 : P.ostalo) : 0);
 }, 50);
 
 /* ---------- characters ---------- */
@@ -702,6 +729,7 @@ function izbornik(vrsta) {
   var staro = document.getElementById('meni'), prije = meni;
   if (staro) S.removeChild(staro);
   meni = vrsta; pauza = !!vrsta && uIgri();
+  if (pauza) drama(0);
   if (pauza) glasA.pause(); else if (govor && glasA.paused && glasA.src && post.glas) { var rr = glasA.play(); if (rr && rr.catch) rr.catch(function () {}); }
   if (!vrsta) { fok = ''; fokus(uIgri() ? 'izbornik' : ''); objavi(); return; }
   var st = [], naslovM = '';
