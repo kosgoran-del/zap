@@ -21,10 +21,11 @@ button{font-family:B,sans-serif;font-weight:800;border:0;color:#fff;cursor:point
 .odg.zaklj button.moj{opacity:1;box-shadow:0 0 0 5px #fff}
 .odg button.tocan{opacity:1!important;box-shadow:0 0 0 5px #3dff9a,0 0 30px #3dff9a}
 </style></head><body><div id="a"></div>
-<script src="a/mqtt.min.js"></script><script src="veza.js"></script>
+<script src="a/mqtt.min.js"></script><script src="a/peerjs.min.js"></script><script src="veza.js?v=3"></script>
 <script>
 var HEX = ['#e8253c', '#2b78ee', '#1fc24a', '#9a35e0'];
 var a = document.getElementById('a'), kod = (QS.s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+var izravna = null, sesija = '', rbr = 0;
 var id = '', ime = '', boja = 0, veza = null, spojen = false, st = null, zadnje = 0, qid = 0, qt = 0, moj = -1, ulazio = false;
 try { id = localStorage.getItem('zapId') || ''; ime = localStorage.getItem('zapIme') || ''; boja = +localStorage.getItem('zapBoja') || 0; } catch (e) {}
 if (!id) id = Math.random().toString(36).slice(2, 10);
@@ -32,7 +33,7 @@ try { localStorage.setItem('zapId', id); } catch (e) {}
 function zuji(x) { if (navigator.vibrate) navigator.vibrate(x); }
 function budan() { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && ulazio) { budan(); salji({ vrsta: 'ulaz', ime: ime, boja: boja }); } });
-function salji(m) { m.id = id; if (veza) veza.salji('zapkviz/' + kod + '/p', m); }
+function salji(m) { m.id = id; if (veza) veza.salji('zapkviz/' + kod + '/p', m); if (izravna) izravna.salji(m); }
 function prijava() {
   if (!kod) { a.innerHTML = '<div class="logo">ZAP!</div><div class="info">Skeniraj QR kôd s televizora.</div>'; return; }
   var h = '<div class="logo">ZAP!</div><div class="info">Kako se zoveš?</div><input id="ime" maxlength="10" autocomplete="off" placeholder="nadimak"><div class="boje">';
@@ -50,10 +51,14 @@ function prijava() {
     var s = function (ok) { spojen = ok; if (ok) ja(); crtaj(); };
     s.fiksni = true;
     veza = spoji(+QS.b || 0, 'zapkviz/' + kod + '/tv', stiglo, s);
+    izravna = izravnoMob(kod, stiglo);
     setInterval(function () { if (!document.hidden) ja(); crtaj(); }, 3000);
   };
 }
 function stiglo(m) {
+  // the same state arrives over both links; ignore older copies
+  if (m.e === sesija && m.s <= rbr) return;
+  sesija = m.e; rbr = m.s;
   st = m; zadnje = Date.now();
   if (m.f === 'pitanje' && m.open && m.q !== qid) { qid = m.q; qt = Date.now(); moj = -1; zuji(40); }
   if (m.q === 0) { qid = 0; moj = -1; }
@@ -64,8 +69,10 @@ function crtaj() {
   if (!ulazio) return;
   var ja = st && st.igraci.filter(function (p) { return p.id === id; })[0];
   var tekst, odg = false;
-  if (!spojen) tekst = 'Spajam se…';
+  if (!spojen && !(izravna && izravna.otvorena())) tekst = 'Spajam se…';
   else if (!st || Date.now() - zadnje > 6000) tekst = 'Tražim televizor…<br>Provjeri je li igra otvorena.';
+  else if (st.izbaceni.indexOf(id) >= 0) tekst = 'Izbačen si iz igre.';
+  else if (st.cekaju.indexOf(id) >= 0) tekst = 'Unutra si! Ulaziš od sljedeće runde.';
   else if (!ja) tekst = st.igraci.length >= 4 ? 'Igra je puna (4 igrača).' : 'Ulazim u igru…';
   else if (st.pauza) tekst = 'Pauza';
   else if (st.f === 'prijava') tekst = 'Unutra si! Lupi po crvenom i pogledaj TV.';
