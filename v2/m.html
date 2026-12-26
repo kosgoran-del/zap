@@ -65,6 +65,7 @@ function stiglo(m) {
   crtaj();
 }
 var prikaz = '';
+function imeOd(x) { var p = st.igraci.filter(function (q) { return q.id === x; })[0]; return p ? String(p.ime).replace(/[<>&]/g, '') : 'netko'; }
 function crtaj() {
   if (!ulazio) return;
   var ja = st && st.igraci.filter(function (p) { return p.id === id; })[0];
@@ -75,10 +76,13 @@ function crtaj() {
   else if (st.cekaju.indexOf(id) >= 0) tekst = 'Unutra si! Ulaziš od sljedeće runde.';
   else if (!ja) tekst = st.igraci.length >= 8 ? 'Igra je puna (8 igrača).' : 'Ulazim u igru…';
   else if (st.pauza) tekst = 'Pauza';
-  else if (st.ispali.indexOf(id) >= 0) tekst = 'Tvoje postolje je potonulo. Navijaj!';
+  else if (st.ispali.indexOf(id) >= 0) tekst = st.tip === 'pita' ? 'Dvije kremšnite, ispao si iz ove runde!' : 'Tvoje postolje je potonulo. Navijaj!';
+  else if (st.f === 'gadjanje') tekst = st.baca === id ? 'Ti bacaš! Pritisni kad je meta na pravome.' : 'Kremšnita leti… gledaj TV!';
+  else if (st.tip === 'bomba' && st.drzi && st.drzi !== id) tekst = 'Bombu drži ' + imeOd(st.drzi) + '. Čekaj!';
   else if (st.f === 'prijava') tekst = 'Unutra si! Lupi po crvenom i pogledaj TV.';
   else if (st.f === 'najava') tekst = 'Nova runda, gledaj TV.';
-  else if (st.f === 'pitanje') { odg = true; if (ja.odg >= 0) moj = ja.odg; tekst = !st.open ? 'Čitaj pitanje…' : moj >= 0 ? 'Odgovor je poslan.' : 'Odaberi odgovor!'; }
+  else if (st.f === 'pitanje') { odg = true; if (ja.odg >= 0) moj = ja.odg; tekst = !st.open ? 'Čitaj pitanje…' : moj >= 0 ? 'Odgovor je poslan.' : st.tip === 'bomba' ? 'Bomba je kod tebe! Brzo!' : 'Odaberi odgovor!'; }
+  else if (st.f === 'tocno' && st.tip === 'bomba') tekst = 'Gledaj TV.';
   else if (st.f === 'tocno') { odg = true; moj = ja.odg; tekst = moj === st.t ? 'Točno!' : moj < 0 ? 'Prekasno!' : 'Netočno…'; }
   else if (st.f === 'poredak') tekst = 'Poredak je na TV-u.';
   else if (st.f === 'kraj') tekst = 'Kraj igre! Crveno tipkalo za slavlje.';
