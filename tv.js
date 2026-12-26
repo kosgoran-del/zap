@@ -6,7 +6,7 @@ var RUNDE = [
   { ime: 'Najbrži prst', opis: 'Brži točan odgovor nosi više: 400, 300, 200, 100.', n: 6 }
 ];
 var DULJINE = [{ ime: 'Puna emisija', n: 6 }, { ime: 'Brza partija', n: 4 }], duljina = 0;
-var post = { vrijeme: 15, zvuk: true, auto: true };
+var post = { vrijeme: 15, zvuk: true, auto: true, glazba: true };
 try { var sp = JSON.parse(localStorage.getItem('zapPost') || '{}'); for (var kp in sp) post[kp] = sp[kp]; } catch (e) {}
 function spremi() { try { localStorage.setItem('zapPost', JSON.stringify(post)); } catch (e) {} }
 var T_PITANJE = +QS.t || post.vrijeme * 1000;
@@ -31,6 +31,15 @@ function zvuk(f, d, type, kasni, v) {
   o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
 }
 var fanfara = function () { [523, 659, 784, 1046].forEach(function (f, i) { zvuk(f, .3, 'square', i * .11); }); };
+
+/* ---------- background music ---------- */
+var glazba = new Audio('a/glazba.mp3'); glazba.loop = true;
+function svira() {
+  glazba.volume = faza === 'pitanje' || faza === 'tocno' ? .15 : .35;
+  // browsers allow sound only after the first OK
+  if (post.glazba && AC) { if (glazba.paused) { var r = glazba.play(); if (r && r.catch) r.catch(function () {}); } }
+  else if (!glazba.paused) glazba.pause();
+}
 
 /* ---------- timers that respect pause ---------- */
 function za(ms, fn) { ceka.push({ ms: ms, fn: fn }); }
@@ -120,7 +129,7 @@ setInterval(function () {
 /* ---------- screens ---------- */
 function ekran(f, html, dim) {
   if (f !== faza) fok = '';
-  faza = f; S.className = dim ? 'dim' : ''; ui.innerHTML = html; crtajLikove(); fokus(); objavi();
+  faza = f; S.className = dim ? 'dim' : ''; ui.innerHTML = html; crtajLikove(); fokus(); svira(); objavi();
 }
 function naslov() {
   ekran('naslov', '<div class="c logo" style="top:150px;font-size:230px">ZAP!</div><div class="c" style="top:408px;font-size:40px">obiteljski kviz</div>' +
@@ -338,7 +347,7 @@ function izbornik(vrsta) {
     st = [['nastavi', 'Nastavi'], ['preskoci', faza === 'pitanje' ? 'Preskoči pitanje' : 'Preskoči'], ['postavke', 'Postavke'], ['drugi', 'Izađi na odabir kviza']];
   } else if (vrsta === 'postavke') {
     naslovM = 'Postavke';
-    st = [['vrijeme', 'Vrijeme za odgovor: ' + post.vrijeme + ' s'], ['zvuk', 'Zvuk: ' + (post.zvuk ? 'uključen' : 'isključen')],
+    st = [['vrijeme', 'Vrijeme za odgovor: ' + post.vrijeme + ' s'], ['zvuk', 'Zvučni efekti: ' + (post.zvuk ? 'uključeni' : 'isključeni')], ['glazba', 'Glazba: ' + (post.glazba ? 'uključena' : 'isključena')],
       ['auto', 'Samostalno kruženje: ' + (post.auto ? 'uključeno' : 'isključeno')], ['izbaci', 'Izbaci igrača'], ['zatvori', 'Natrag']];
   } else {
     naslovM = 'Koga izbacujemo?';
@@ -379,6 +388,7 @@ function radnja(a) {
   else if (a === 'postavke') izbornik('postavke');
   else if (a === 'vrijeme') { var v = [10, 15, 20, 30]; post.vrijeme = v[(v.indexOf(post.vrijeme) + 1) % 4]; spremi(); izbornik('postavke'); }
   else if (a === 'zvuk') { post.zvuk = !post.zvuk; spremi(); izbornik('postavke'); }
+  else if (a === 'glazba') { post.glazba = !post.glazba; spremi(); svira(); izbornik('postavke'); }
   else if (a === 'auto') { post.auto = !post.auto; spremi(); izbornik('postavke'); }
   else if (a === 'izbaci') izbornik('izbaci');
   else if (a.indexOf('van') === 0) izbaci(+a.slice(3));
@@ -393,6 +403,7 @@ function aktiviraj(e) {
   if (!history.state) history.pushState(1, '');
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {} }
   if (AC && AC.resume) AC.resume();
+  svira();
   if (faza === 'naslov' && !meni) {
     var el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
     if (fs) { try { var r = fs.call(el); if (r && r.catch) r.catch(function () {}); } catch (er) {} }
