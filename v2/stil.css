@@ -1,9 +1,0 @@
-@font-face{font-family:B;font-weight:700;src:url(a/baloo-2-latin-700-normal.woff2)}
-@font-face{font-family:B;font-weight:700;src:url(a/baloo-2-latin-ext-700-normal.woff2);unicode-range:U+0100-024F,U+2080-209F}
-@font-face{font-family:B;font-weight:800;src:url(a/baloo-2-latin-800-normal.woff2)}
-@font-face{font-family:B;font-weight:800;src:url(a/baloo-2-latin-ext-800-normal.woff2);unicode-range:U+0100-024F,U+2080-209F}
-@font-face{font-family:R;font-weight:900;font-style:italic;src:url(a/rubik-latin-900-italic.woff2)}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#140c3a;color:#fff;font-family:B,sans-serif;font-weight:800}
-.logo{font-family:R,sans-serif;font-style:italic;font-weight:900;color:#ffe628;text-shadow:0 .05em 0 #ff2e88,0 .1em 0 #2a0f5e,0 0 .4em rgba(255,230,40,.5);line-height:1}
-.a0{background:#1f7bff}.a1{background:#ff8a00}.a2{background:#18b84a}.a3{background:#f5c800;color:#201050}
