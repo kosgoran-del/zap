@@ -42,7 +42,7 @@ function salji(m) { m.id = id; if (veza) veza.salji('zapkviz/' + kod + '/p', m);
 function prijava() {
   if (!kod) { a.innerHTML = '<div class="logo">ZAP!</div><div class="info">Skeniraj QR kôd s televizora.</div>'; return; }
   var h = '<div class="logo">ZAP!</div><div class="info">Kako se zoveš?</div><input id="ime" maxlength="10" autocomplete="off" placeholder="nadimak"><div class="boje">';
-  HEX.forEach(function (c, i) { h += '<button aria-label="' + LIKOVI[i] + '" data-b="' + i + '" class="' + (i === boja ? 'sel' : '') + '" style="border-color:' + (i === boja ? '#fff' : c) + ';background:' + c + ' url(a/mini-' + i + '.webp?v=4) center/cover"></button>'; });
+  HEX.forEach(function (c, i) { h += '<button aria-label="' + LIKOVI[i] + '" data-b="' + i + '" class="' + (i === boja ? 'sel' : '') + '" style="border-color:' + (i === boja ? '#fff' : c) + ';background:' + c + ' url(a/mini-' + i + '.webp?v=5) center/cover"></button>'; });
   a.innerHTML = h + '</div><div class="ime-lika" id="lik">' + LIKOVI[boja] + '</div><button class="go" id="go">Uđi u igru</button>';
   document.getElementById('ime').value = ime;
   [].forEach.call(a.querySelectorAll('[data-b]'), function (b) {

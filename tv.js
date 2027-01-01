@@ -199,7 +199,7 @@ function zap(k, poslije) { reci(RECI[k], poslije); }
 function utihni() { govorBr++; govor = null; usuti(); titl(''); }
 
 /* ---------- Zap on screen ---------- */
-var MJESTA = { naslov: [895, 228, 1.1], tema: [4, 0, .54], prijava: [1136, 0, .46], duljina: [1136, 0, .46], najava: [8, 105, .88],
+var MJESTA = { naslov: [895, 228, 1.1], tema: [4, 0, .54], prijava: [1072, 0, .46], duljina: [1072, 0, .46], najava: [8, 105, .88],
   pitanje: [0, 44, .79], tocno: [0, 44, .79], gadjanje: [0, 44, .79], poredak: [6, 72, .77], kraj: [950, 78, .88] };
 var poza = '', pozaDo = 0, zapF = 0;
 function glumi(p, ms) {
@@ -285,7 +285,7 @@ function crtajLikove() {
   igraci.forEach(function (p, i) {
     var e = document.createElement('div'); e.className = 'p';
     e.style.left = (w * i + w / 2 - 140) + 'px'; e.style.transform = 'scale(' + mj + ')';
-    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp?v=4)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
+    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp?v=5)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
     lik.appendChild(e); p.el = e; bodovi(p); energija(p); oznaka(p, p.tekst, p.klasa);
   });
   if (uRundi()) znacke();
