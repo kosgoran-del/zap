@@ -21,11 +21,11 @@ function pokaziTocan() {
   if (bar && x.obj) { bar.className = 'obj'; bar.textContent = x.obj; }
   P.x.o.forEach(function (o, i) { var e = document.getElementById('o' + i); e.style.display = ''; e.classList.remove('off'); e.classList.add(i === x.t ? 'ok' : 'off'); });
 }
-function zavrsi(tocni, rijec) {
+function zavrsi(tocni, rijec, stoji) {
   if (tocni.length) { fanfara(); navijaj(); } else { zvuk(180, .5, 'sawtooth'); zvuk(130, .6, 'sawtooth', .18); }
   glumi(tocni.length ? 'slavi' : 'zadirkuje', 4000); objavi();
   var p0 = P;
-  za(700, function () { reci(rijec, function () { za(2800, function () { if (P === p0) dalje(); }); }); });
+  za(700, function () { reci(rijec, function () { za(stoji || 2800, function () { if (P === p0) dalje(); }); }); });
 }
 // one player picks another on the phone; if nobody picks in time, the default is taken
 function biranje(tko, mete, naslovT, zadano, gotovo) {
@@ -152,32 +152,44 @@ NOVE.prijatelj = {
 
 /* ---------- 4. look before you leap ---------- */
 var VRIJEDI = [500, 400, 300, 200];
+// mixes the letters inside each word; digits stay, a mixed-up year would read as another year
+function zbrkaj(t, rubovi) {
+  return t.replace(/[^\s\d.,:;!?"„”'’()\-]+/g, function (r) {
+    var s = r.split(''), od = rubovi ? 1 : 0, sred = s.slice(od, s.length - od);
+    if (sred.length < 2) return r;
+    var m = mijesaj(sred.slice()); if (m.join('') === sred.join('')) m.push(m.shift());
+    return s.slice(0, od).join('') + m.join('') + s.slice(s.length - od).join('');
+  });
+}
+function mutan(i, tekst, px) {
+  var e = document.querySelector('#o' + i + ' span');
+  e.textContent = tekst; e.style.filter = px ? 'blur(' + px + 'px)' : '';
+}
 NOVE.razmisli = {
   prije: function (otvori) {
-    var rijeci = P.x.q.split(' '), e = document.getElementById('pq'), p0 = P, i = 0;
-    e.textContent = '';
-    var bar = document.querySelector('.bar'); bar.className = 'obj';
-    var korak = function () {
-      if (P !== p0) return;
-      e.textContent = rijeci.slice(0, ++i).join(' ');
-      if (i < rijeci.length) za(350, korak); else za(500, otvori);
-    };
-    za(600, korak);
+    var p0 = P;
+    document.querySelector('.bar').className = 'obj';
+    za(900, function () { if (P === p0) otvori(); });
   },
-  otvori: function () { P.otvoreno = true; P.dio = 0; P.td = 0; },
+  otvori: function () {
+    P.otvoreno = true; P.dio = 0; P.td = 0;
+    // one scramble per level, so the letters hold still between two steps
+    P.mutno = P.x.o.map(function (t) { return [zbrkaj(t, 0), zbrkaj(t, 0), zbrkaj(t, 1), t]; });
+    P.x.o.forEach(function (o, i) { document.getElementById('o' + i).classList.remove('off'); });
+  },
   tik: function (dt) {
     P.td -= dt;
     if (svi()) return otkrij();
     if (P.td > 0) return;
     if (P.dio >= 4) return otkrij();
-    document.getElementById('o' + P.dio).classList.remove('off'); P.dio++;
-    P.td = P.dio < 4 ? 3000 : 5000;
+    P.dio++; P.td = P.dio < 4 ? 3500 : 5000;
+    P.mutno.forEach(function (m, i) { mutan(i, m[P.dio - 1], [7, 4, 1.5, 0][P.dio - 1]); });
     var bar = document.querySelector('.obj'); if (bar) bar.textContent = 'Sada vrijedi ' + VRIJEDI[P.dio - 1] + ' bodova';
     zvuk(520 + P.dio * 90, .1, 'triangle'); objavi();
   },
   poruka: function (p, m) {
     if (m.vrsta !== 'odg') return false;
-    if (faza === 'pitanje' && P.otvoreno && !pauza && m.q === P.broj && !P.odg[p.id] && m.c >= 0 && m.c < P.dio) {
+    if (faza === 'pitanje' && P.otvoreno && !pauza && m.q === P.broj && !P.odg[p.id] && P.dio > 0 && m.c >= 0 && m.c < 4) {
       P.odg[p.id] = { c: m.c | 0, ms: 0, v: VRIJEDI[P.dio - 1] };
       anim(p, 'stisce'); oznaka(p, 'za ' + VRIJEDI[P.dio - 1], 'g'); zujalica(p); objavi();
     }
@@ -192,7 +204,7 @@ NOVE.razmisli = {
       var ok = o.c === P.x.t; if (ok) tocni.push(p);
       bod(p, ok ? o.v : -o.v); oznaka(p, (ok ? '+' : '−') + o.v, ok ? '' : 'x'); anim(p, ok ? 'slavi' : 'tuga');
     });
-    document.getElementById('pq').textContent = P.x.q;
+    P.x.o.forEach(function (o, i) { mutan(i, o, 0); });
     pokaziTocan(); zavrsi(tocni, komentar(tocni));
   },
   stanje: function (s) { s.dio = P.dio || 0; }
@@ -232,7 +244,11 @@ NOVE.redoslijed = {
       var e = document.getElementById('o' + o), m = pozicija(mjestoO);
       e.style.left = m.lijevo + 'px'; e.style.top = m.gore + 'px'; e.querySelector('i').textContent = mjestoO + 1;
     });
-    var b = document.querySelector('.bar'); if (b) b.style.display = 'none';
-    zavrsi(tocni, komentar(tocni));
+    var b = document.querySelector('.bar');
+    if (b) {
+      b.className = 'obj'; b.style.display = '';
+      b.textContent = 'Točan redoslijed: ' + P.x.red.map(function (o, i) { return (i + 1) + '. ' + P.x.o[o]; }).join('  →  ');
+    }
+    zavrsi(tocni, komentar(tocni), 6000);
   }
 };

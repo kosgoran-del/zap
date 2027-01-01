@@ -10,7 +10,7 @@ var RUNDE = [
   { kljuc: 'bomba', tip: 'bomba', ime: 'Vruća bomba', opis: 'Točan odgovor predaje bombu dalje. Kod koga pukne, gubi 300 bodova.', n: 15 },
   { kljuc: 'redoslijed', tip: 'redoslijed', nova: true, ime: 'Ispravan redoslijed', opis: 'Na mobitelu stisni sva četiri odgovora pravim redom.', n: 10 },
   { kljuc: 'prijatelj', tip: 'prijatelj', nova: true, ime: 'Pitaj prijatelja', opis: 'Biraš tko odgovara umjesto tebe. Oboje dobivate ili gubite 200.', n: 10, vise: true },
-  { kljuc: 'razmisli', tip: 'razmisli', nova: true, ime: 'Razmisli prije odgovora', opis: 'Što ranije odgovoriš, to više dobivaš. Ili gubiš.', n: 10 },
+  { kljuc: 'razmisli', tip: 'razmisli', nova: true, ime: 'Razmisli prije odgovora', opis: 'Odgovori su mutni i pobrkani. Što ranije odgovoriš, to više dobivaš. Ili gubiš.', n: 10 },
   { kljuc: 'pita', tip: 'pita', ime: 'Kremšnita u lice', opis: 'Najbrži točan baca, promašaj nosi minus 200. Tri pite i ispadaš, zadnji dobiva 500!', n: 30 },
   { kljuc: 'finale', ime: 'Zadnje odbrojavanje', opis: 'Bodovi postaju sekunde. Tko prvi ispadne gubi 500 bodova, drugi 400 i tako redom.', n: 40, finale: true },
   { kljuc: 'sat', tip: 'sat', ime: 'Zaustavi sat', opis: 'Imaš 60 sekundi. Točan odgovor vraća 3 sekunde, pogrešan uzima 5.', n: 999 }

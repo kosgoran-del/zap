@@ -113,7 +113,7 @@ function crtaj() {
   var h = '<div class="glava" style="border-color:' + HEX[b] + '"><span id="n"></span><span>' + (ja ? ja.bod : '') + '</span></div><div class="info">' + tekst + '</div>';
   if (odg) {
     h += '<div class="odg' + (st.f === 'tocno' || !st.open || moj >= 0 ? ' zaklj' : '') + '">';
-    var skriveno = st.f === 'pitanje' && st.tip === 'razmisli' ? st.dio || 0 : 4;
+    var skriveno = st.f === 'pitanje' && st.tip === 'razmisli' && !st.dio ? 0 : 4;
     for (var i = 0; i < 4; i++) h += '<button class="a' + i + (moj === i ? ' moj' : '') + (st.f === 'tocno' && st.t === i ? ' tocan' : '') + '"' + (i >= skriveno ? ' style="visibility:hidden"' : '') + ' data-o="' + i + '">' + 'ABCD'[i] + '</button>';
     h += '</div>';
   } else if (vrsta === 'biraj') {
@@ -152,7 +152,7 @@ function crtaj() {
   if (isp) isp.addEventListener('pointerdown', function () { if (slozeno.length < 4) { slozeno = []; crtaj(); } });
   [].forEach.call(a.querySelectorAll('[data-o]'), function (el) {
     el.addEventListener('pointerdown', function () {
-      if (moj >= 0 || !st.open || st.f !== 'pitanje' || st.pauza || (st.tip === 'razmisli' && +el.getAttribute('data-o') >= st.dio)) return;
+      if (moj >= 0 || !st.open || st.f !== 'pitanje' || st.pauza || (st.tip === 'razmisli' && !st.dio)) return;
       moj = +el.getAttribute('data-o'); zuji(60);
       var m = { vrsta: 'odg', q: st.q, c: moj, ms: Date.now() - qt };
       salji(m); setTimeout(function () { salji(m); }, 400);
