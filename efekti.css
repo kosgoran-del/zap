@@ -34,7 +34,7 @@
 .kadar{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:4;pointer-events:none;overflow:hidden}
 #najava-rez{animation:nestani 1.5s ease-in forwards;background:rgba(12,4,40,.94)}
 #najava-rez div{position:absolute;left:-200px;top:230px;width:1680px;height:230px;background:linear-gradient(90deg,#ff2e88,#7a2ee0,#1a9fd0);border-top:10px solid #ffe628;border-bottom:10px solid #ffe628;transform:skewY(-5deg);animation:ulet .45s cubic-bezier(.2,.9,.3,1.2)}
-#najava-rez b{position:absolute;left:0;top:282px;width:1280px;text-align:center;font:italic 900 84px/120px R,sans-serif;color:#fff;text-shadow:0 7px 0 #2a0a60;animation:udar .6s ease-out}
+#najava-rez b{position:absolute;left:140px;top:282px;width:1140px;text-align:center;font:italic 900 72px/120px R,sans-serif;color:#fff;text-shadow:0 7px 0 #2a0a60;animation:udar .6s ease-out}
 @keyframes ulet{from{transform:translateX(-1500px) skewY(-5deg)}}
 @keyframes nestani{0%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateX(1300px)}}
 #pobjednik{background:rgba(12,4,40,.93);animation:iscezni 3.2s ease-in forwards}
@@ -47,3 +47,14 @@
 .konfeti{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:4;pointer-events:none;overflow:hidden}
 .konfeti s{position:absolute;top:-20px;width:11px;height:18px;animation:pada 2.4s linear forwards}
 @keyframes pada{to{transform:translateY(760px) rotate(720deg)}}
+/* Zap: orbiting sparks, and copies of him that join the full screen moments */
+#zap u{position:absolute;left:138px;top:170px;width:22px;height:22px;background:#ffe628;-webkit-clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:kruzi 4s linear infinite}
+@keyframes kruzi{from{transform:rotate(0) translateX(150px) rotate(0) scale(.5)}50%{transform:rotate(180deg) translateX(150px) rotate(-180deg) scale(1.3)}to{transform:rotate(360deg) translateX(150px) rotate(-360deg) scale(.5)}}
+#zap.nervozan i{filter:drop-shadow(0 0 22px #ff1638)}
+#zap.nervozan u{background:#ff4d5e;animation-duration:1s}
+.zapc{position:absolute;width:300px;height:360px;background:url(a/zap.webp?v=3) -300px -360px/1200px 720px no-repeat;animation:zapmase .36s steps(1) infinite}
+@keyframes zapmase{0%{background-position:-300px -360px}50%{background-position:-600px -360px}}
+#najava-rez .zapc{left:40px;top:165px;animation:zapmase .36s steps(1) infinite,zapulet .6s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes zapulet{from{transform:translate(-400px,-300px) rotate(-340deg) scale(.3)}}
+#pobjednik .zapc{left:130px;top:260px;animation:zapmase .36s steps(1) infinite,zapples .7s ease-in-out infinite alternate}
+@keyframes zapples{from{transform:rotate(-9deg) translateY(0)}to{transform:rotate(9deg) translateY(-34px)}}

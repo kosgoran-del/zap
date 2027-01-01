@@ -46,11 +46,11 @@
     if (sada !== bila) {
       bila = sada;
       ['najava-rez', 'pobjednik'].forEach(function (id) { var e = document.getElementById(id); if (e) ukloni(e); });
-      if (faza === 'najava') kadar('najava-rez', '<div></div><b>' + RUNDE[runda].ime + '</b>', 1500);
+      if (faza === 'najava') kadar('najava-rez', '<div></div><b>' + RUNDE[runda].ime + '</b><span class="zapc"></span>', 1500);
       if (faza === 'poredak' && igraci.length > 1) {
         var p = igraci.slice().sort(function (a, b) { return b.bod - a.bod; });
         if (p[0].bod > p[1].bod) {
-          var k = kadar('pobjednik', '<i></i><div class="s"></div><b></b>', 3200);
+          var k = kadar('pobjednik', '<i></i><div class="s"></div><span class="zapc"></span><b></b>', 3200);
           k.querySelector('.s').style.cssText = 'background-image:url(a/' + BOJE[p[0].boja] + '.webp?v=6);background-position:-1400px -315px';
           k.querySelector('b').textContent = 'Vodi ' + p[0].ime + '!';
           konfeti(140, 1000, 40);
@@ -78,4 +78,54 @@
       konfeti(x + 20, 240, 22);
     }
   }, 120);
+})();
+
+// Zap never just stands: he dances in the menus, leans in on questions, panics near the end and celebrates.
+(function () {
+  var z = document.getElementById('zap'), tijelo = z.firstChild;
+  for (var i = 0; i < 4; i++) { var u = document.createElement('u'); u.style.animationDelay = '-' + i + 's'; z.appendChild(u); }
+  function k(popis) { return popis.map(function (t) { return { transform: t }; }); }
+  var POTEZI = {
+    ples: [k(['rotate(0)', 'translateX(-34px) rotate(-12deg)', 'translateX(0) translateY(-22px)', 'translateX(34px) rotate(12deg)', 'rotate(0)']), 900, 3],
+    poskok: [k(['none', 'scale(1.12,.86)', 'translateY(-70px) scale(.94,1.08)', 'scale(1.1,.9)', 'none']), 620, 2],
+    vrtnja: [k(['rotate(0) scale(1)', 'translateY(-50px) rotate(180deg) scale(.9)', 'rotate(360deg) scale(1)']), 900, 1],
+    okret: [k(['scaleX(1)', 'scaleX(-1) translateY(-30px)', 'scaleX(1)']), 700, 2],
+    lebdi: [k(['none', 'translate(50px,-40px) rotate(8deg)', 'translate(10px,-70px)', 'translate(-30px,-30px) rotate(-8deg)', 'none']), 2200, 1],
+    nagni: [k(['none', 'translateX(44px) rotate(15deg) scale(1.08)', 'translateX(44px) rotate(15deg) scale(1.08)', 'none']), 1500, 1],
+    kimaj: [k(['none', 'translateY(14px) rotate(5deg)', 'none']), 420, 4],
+    drhti: [k(['translateX(-7px) rotate(-3deg)', 'translateX(7px) rotate(3deg)']), 90, 6],
+    slavlje: [k(['none', 'translateY(-90px) rotate(-18deg) scale(1.15)', 'translateY(0) scale(1.15,.85)', 'translateY(-90px) rotate(18deg) scale(1.15)', 'none']), 900, 2],
+    klonuo: [k(['none', 'translateY(34px) rotate(-18deg) scale(1.04,.9)', 'translateY(34px) rotate(-18deg) scale(1.04,.9)', 'none']), 1900, 1]
+  };
+  function potez(ime) {
+    if (!tijelo.animate) return;
+    var p = POTEZI[ime];
+    tijelo.animate(p[0], { duration: p[1], iterations: p[2], easing: 'ease-in-out' });
+  }
+  var iduci = 0, stanje = '', zadnji = '';
+  function odaberi(popis) {
+    var m; do m = popis[Math.random() * popis.length | 0]; while (popis.length > 1 && m === zadnji);
+    zadnji = m; return m;
+  }
+  setInterval(function () {
+    if (pauza) return;
+    var sad = Date.now(), nervozan = !!document.querySelector('#odbroj.hitno');
+    z.classList.toggle('nervozan', nervozan);
+    var s = faza + ' ' + runda + ' ' + br;
+    if (s !== stanje) {
+      stanje = s; iduci = sad + 1600;
+      if (faza === 'pitanje') potez('nagni');
+      else if (faza === 'tocno') {
+        var netko = igraci.some(function (p) { var e = p.el && p.el.querySelector('.d span'); return e && !e.className; });
+        potez(netko ? 'slavlje' : 'klonuo');
+      } else if (faza === 'biraj') potez('poskok');
+      else potez(odaberi(['vrtnja', 'poskok', 'slavlje']));
+      return;
+    }
+    if (nervozan) { potez('drhti'); return; }
+    if (sad < iduci) return;
+    var mirno = faza === 'pitanje' || faza === 'tocno';
+    potez(odaberi(mirno ? ['kimaj', 'nagni', 'poskok'] : ['ples', 'ples', 'poskok', 'vrtnja', 'okret', 'lebdi']));
+    iduci = sad + (mirno ? 3200 : 2600) + Math.random() * 1600;
+  }, 500);
 })();
