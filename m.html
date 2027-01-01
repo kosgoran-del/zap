@@ -27,7 +27,7 @@ button{font-family:B,sans-serif;font-weight:800;border:0;color:#fff;cursor:point
 <script src="a/mqtt.min.js"></script><script src="a/peerjs.min.js"></script><script src="veza.js?v=3"></script>
 <script>
 var LIKOVI = ['Teta Zagorka', 'Mornar', 'Brko', 'Baka', 'Kuhar', 'Frajer', 'Curica', 'Profesor'];
-var pise = false, poslano = null, slozeno = [], slozenoQ = 0;
+var slozeno = [], slozenoQ = 0;
 var HEX = ['#e8253c', '#2b78ee', '#1fc24a', '#9a35e0', '#ff8a00', '#12c4c4', '#ff4fb0', '#e8c200'];
 var a = document.getElementById('a'), kod = (QS.s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
 var izravna = null, sesija = '', rbr = 0;
@@ -71,34 +71,8 @@ function stiglo(m) {
 }
 var prikaz = '';
 function imeOd(x) { var p = st.igraci.filter(function (q) { return q.id === x; })[0]; return p ? String(p.ime).replace(/[<>&]/g, '') : 'netko'; }
-function obrazac() {
-  pise = true;
-  var h = '<div class="info">Novo obiteljsko pitanje</div><input class="mali" id="f0" maxlength="110" placeholder="pitanje">';
-  ['točan odgovor', 'netočan odgovor', 'netočan odgovor', 'netočan odgovor'].forEach(function (t, i) { h += '<input class="mali" id="f' + (i + 1) + '" maxlength="30" placeholder="' + t + '">'; });
-  a.innerHTML = h + '<div class="info" id="poruka"></div><button class="go" id="spremi">Spremi na TV</button><button class="dodaj" id="nazad">Natrag</button>';
-  document.getElementById('nazad').onclick = function () { pise = false; poslano = null; prikaz = ''; crtaj(); };
-  document.getElementById('spremi').onclick = function () {
-    var v = [0, 1, 2, 3, 4].map(function (i) { return document.getElementById('f' + i).value.trim(); });
-    var p = document.getElementById('poruka');
-    if (v.some(function (x) { return !x; })) { p.textContent = 'Popuni sva polja.'; return; }
-    if (v.slice(1).some(function (x, i, l) { return l.indexOf(x) !== i; })) { p.textContent = 'Odgovori moraju biti različiti.'; return; }
-    // only over the direct link, so family questions never pass through the public relay
-    if (!(izravna && izravna.otvorena())) { p.textContent = 'Nema izravne veze s televizorom. Pričekaj par sekundi pa probaj opet.'; return; }
-    poslano = st.obitelj || 0; p.textContent = 'Šaljem…';
-    izravna.salji({ id: id, vrsta: 'pitanje', q: v[0], o: v.slice(1) });
-    setTimeout(function () { if (poslano !== null && document.getElementById('poruka')) document.getElementById('poruka').textContent = 'TV nije potvrdio. Možda to pitanje već postoji.'; }, 4000);
-  };
-}
 function crtaj() {
   if (!ulazio) return;
-  if (pise) {
-    if (st && poslano !== null && st.obitelj > poslano) {
-      poslano = null;
-      [0, 1, 2, 3, 4].forEach(function (i) { document.getElementById('f' + i).value = ''; });
-      document.getElementById('poruka').textContent = 'Spremljeno! Ukupno: ' + st.obitelj;
-    }
-    if (st && ['prijava', 'tema', 'duljina'].indexOf(st.f) < 0) { pise = false; prikaz = ''; } else return;
-  }
   var ja = st && st.igraci.filter(function (p) { return p.id === id; })[0];
   var tekst, odg = false;
   if (!spojen && !(izravna && izravna.otvorena())) tekst = 'Spajam se…';
@@ -157,7 +131,6 @@ function crtaj() {
   document.getElementById('n').textContent = ime;
   var c = document.getElementById('c');
   if (c) c.addEventListener('pointerdown', function () { zuji(50); salji({ vrsta: 'tipkalo' }); });
-  if (ja && st.f === 'prijava') { a.insertAdjacentHTML('beforeend', '<button class="dodaj" id="dodaj">Dodaj obiteljsko pitanje</button>'); document.getElementById('dodaj').onclick = obrazac; }
   var sn = document.getElementById('sn');
   if (sn) sn.addEventListener('pointerdown', function () {
     var t = Date.now(); if (!st.open || ja.odg >= 0 || t - (sn.t || 0) < 800) return; sn.t = t; zuji(60);
