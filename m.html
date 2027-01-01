@@ -26,7 +26,7 @@ button{font-family:B,sans-serif;font-weight:800;border:0;color:#fff;cursor:point
 </style></head><body><div id="a"></div>
 <script src="a/mqtt.min.js"></script><script src="a/peerjs.min.js"></script><script src="veza.js?v=3"></script>
 <script>
-var LIKOVI = ['Ana', 'Luka', 'Filip', 'Ivana', 'Tata Joža', 'Dario', 'Mala Lea', 'Djed Stjepan'];
+var LIKOVI = ['Teta Zagorka', 'Mornar', 'Brko', 'Baka', 'Kuhar', 'Frajer', 'Curica', 'Profesor'];
 var pise = false, poslano = null;
 var HEX = ['#e8253c', '#2b78ee', '#1fc24a', '#9a35e0', '#ff8a00', '#12c4c4', '#ff4fb0', '#e8c200'];
 var a = document.getElementById('a'), kod = (QS.s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
@@ -42,7 +42,7 @@ function salji(m) { m.id = id; if (veza) veza.salji('zapkviz/' + kod + '/p', m);
 function prijava() {
   if (!kod) { a.innerHTML = '<div class="logo">ZAP!</div><div class="info">Skeniraj QR kôd s televizora.</div>'; return; }
   var h = '<div class="logo">ZAP!</div><div class="info">Kako se zoveš?</div><input id="ime" maxlength="10" autocomplete="off" placeholder="nadimak"><div class="boje">';
-  HEX.forEach(function (c, i) { h += '<button aria-label="' + LIKOVI[i] + '" data-b="' + i + '" class="' + (i === boja ? 'sel' : '') + '" style="border-color:' + (i === boja ? '#fff' : c) + ';background:' + c + ' url(a/mini-' + i + '.webp?v=3) center/cover"></button>'; });
+  HEX.forEach(function (c, i) { h += '<button aria-label="' + LIKOVI[i] + '" data-b="' + i + '" class="' + (i === boja ? 'sel' : '') + '" style="border-color:' + (i === boja ? '#fff' : c) + ';background:' + c + ' url(a/mini-' + i + '.webp?v=4) center/cover"></button>'; });
   a.innerHTML = h + '</div><div class="ime-lika" id="lik">' + LIKOVI[boja] + '</div><button class="go" id="go">Uđi u igru</button>';
   document.getElementById('ime').value = ime;
   [].forEach.call(a.querySelectorAll('[data-b]'), function (b) {

@@ -280,7 +280,7 @@ function crtajLikove() {
   igraci.forEach(function (p, i) {
     var e = document.createElement('div'); e.className = 'p';
     e.style.left = (w * i + w / 2 - 140) + 'px'; e.style.transform = 'scale(' + mj + ')';
-    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp?v=3)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
+    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp?v=4)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
     lik.appendChild(e); p.el = e; bodovi(p); energija(p); oznaka(p, p.tekst, p.klasa);
   });
   if (uRundi()) znacke();
