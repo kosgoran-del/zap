@@ -27,7 +27,7 @@ button{font-family:B,sans-serif;font-weight:800;border:0;color:#fff;cursor:point
 <script src="a/mqtt.min.js"></script><script src="a/peerjs.min.js"></script><script src="veza.js?v=3"></script>
 <script>
 var LIKOVI = ['Teta Zagorka', 'Mornar', 'Brko', 'Baka', 'Kuhar', 'Frajer', 'Curica', 'Profesor'];
-var pise = false, poslano = null;
+var pise = false, poslano = null, slozeno = [], slozenoQ = 0;
 var HEX = ['#e8253c', '#2b78ee', '#1fc24a', '#9a35e0', '#ff8a00', '#12c4c4', '#ff4fb0', '#e8c200'];
 var a = document.getElementById('a'), kod = (QS.s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
 var izravna = null, sesija = '', rbr = 0;
@@ -42,7 +42,7 @@ function salji(m) { m.id = id; if (veza) veza.salji('zapkviz/' + kod + '/p', m);
 function prijava() {
   if (!kod) { a.innerHTML = '<div class="logo">ZAP!</div><div class="info">Skeniraj QR kôd s televizora.</div>'; return; }
   var h = '<div class="logo">ZAP!</div><div class="info">Kako se zoveš?</div><input id="ime" maxlength="10" autocomplete="off" placeholder="nadimak"><div class="boje">';
-  HEX.forEach(function (c, i) { h += '<button aria-label="' + LIKOVI[i] + '" data-b="' + i + '" class="' + (i === boja ? 'sel' : '') + '" style="border-color:' + (i === boja ? '#fff' : c) + ';background:' + c + ' url(a/mini-' + i + '.webp?v=5) center/cover"></button>'; });
+  HEX.forEach(function (c, i) { h += '<button aria-label="' + LIKOVI[i] + '" data-b="' + i + '" class="' + (i === boja ? 'sel' : '') + '" style="border-color:' + (i === boja ? '#fff' : c) + ';background:' + c + ' url(a/mini-' + i + '.webp?v=6) center/cover"></button>'; });
   a.innerHTML = h + '</div><div class="ime-lika" id="lik">' + LIKOVI[boja] + '</div><button class="go" id="go">Uđi u igru</button>';
   document.getElementById('ime').value = ime;
   [].forEach.call(a.querySelectorAll('[data-b]'), function (b) {
@@ -118,25 +118,68 @@ function crtaj() {
   else if (st.f === 'poredak') tekst = 'Poredak je na TV-u.';
   else if (st.f === 'kraj') tekst = 'Kraj igre! Crveno tipkalo za slavlje.';
   else tekst = 'Pričekaj, voditelj bira kviz.';
+  var vrsta = '';
+  if (ja && !st.pauza && st.cekaju.indexOf(id) < 0) {
+    if (st.f === 'biraj') { odg = false; if (st.bira === id) { vrsta = 'biraj'; tekst = 'Biraj igrača!'; } else tekst = imeOd(st.bira) + ' bira…'; }
+    else if (st.f === 'pitanje' && st.tip === 'snap') { odg = false; vrsta = 'snap'; tekst = ja.odg >= 0 ? 'Stisnuto. Gledaj TV.' : st.open ? 'Stisni kad vidiš točan odgovor!' : 'Čitaj pitanje…'; }
+    else if (st.f === 'pitanje' && st.tip === 'prijatelj' && st.prijatelj !== id) { odg = false; tekst = imeOd(st.prijatelj) + ' odgovara. Drži fige!'; }
+    else if (st.f === 'pitanje' && st.tip === 'redoslijed') {
+      odg = false; vrsta = 'red';
+      if (slozenoQ !== st.q) { slozenoQ = st.q; slozeno = []; }
+      tekst = !st.open ? 'Čitaj pitanje…' : ja.odg >= 0 ? 'Poslano.' : 'Stisni redom: od prvog do zadnjeg.';
+    }
+    else if (st.f === 'tocno' && (st.tip === 'snap' || st.tip === 'redoslijed' || st.tip === 'prijatelj')) { odg = false; tekst = 'Gledaj TV.'; }
+    else if (st.f === 'pitanje' && st.tip === 'razmisli') tekst = moj >= 0 || ja.odg >= 0 ? 'Odgovor je poslan.' : st.dio ? 'Riskiraj ili čekaj!' : 'Čitaj pitanje…';
+  }
   var b = ja ? ja.boja : boja;
-  var kljuc = [tekst, odg, moj, st && st.open, st && st.t, ja && ja.bod, b].join('|');
+  var kljuc = [tekst, odg, moj, st && st.open, st && st.t, ja && ja.bod, b, vrsta, st && st.dio, slozeno.join(''), ja && ja.odg].join('|');
   if (kljuc === prikaz) return;
   if (odg && st.f === 'tocno' && prikaz.indexOf('Točno!') !== 0 && tekst === 'Točno!') zuji([60, 40, 60]);
   prikaz = kljuc;
   var h = '<div class="glava" style="border-color:' + HEX[b] + '"><span id="n"></span><span>' + (ja ? ja.bod : '') + '</span></div><div class="info">' + tekst + '</div>';
   if (odg) {
     h += '<div class="odg' + (st.f === 'tocno' || !st.open || moj >= 0 ? ' zaklj' : '') + '">';
-    for (var i = 0; i < 4; i++) h += '<button class="a' + i + (moj === i ? ' moj' : '') + (st.f === 'tocno' && st.t === i ? ' tocan' : '') + '" data-o="' + i + '">' + 'ABCD'[i] + '</button>';
+    var skriveno = st.f === 'pitanje' && st.tip === 'razmisli' ? st.dio || 0 : 4;
+    for (var i = 0; i < 4; i++) h += '<button class="a' + i + (moj === i ? ' moj' : '') + (st.f === 'tocno' && st.t === i ? ' tocan' : '') + '"' + (i >= skriveno ? ' style="visibility:hidden"' : '') + ' data-o="' + i + '">' + 'ABCD'[i] + '</button>';
     h += '</div>';
+  } else if (vrsta === 'biraj') {
+    h += '<div class="odg">';
+    st.mete.forEach(function (x, i) { h += '<button class="a' + (i % 4) + '" data-m="' + String(x).replace(/[^\w-]/g, '') + '">' + imeOd(x) + '</button>'; });
+    h += '</div>';
+  } else if (vrsta === 'snap') {
+    h += '<button class="crveno" id="sn" aria-label="uhvati"' + (st.open && ja.odg < 0 ? '' : ' style="opacity:.3"') + '></button>';
+  } else if (vrsta === 'red') {
+    h += '<div class="odg' + (!st.open || ja.odg >= 0 ? ' zaklj' : '') + '">';
+    for (var j = 0; j < 4; j++) { var k = slozeno.indexOf(j); h += '<button class="a' + j + (k >= 0 ? ' moj' : '') + '" data-r="' + j + '">' + 'ABCD'[j] + (k >= 0 ? ' · ' + (k + 1) + '.' : '') + '</button>'; }
+    h += '</div><button class="dodaj" id="ispocetka">Ispočetka</button>';
   } else h += '<button class="crveno" id="c" aria-label="crveno tipkalo"></button>';
   a.innerHTML = h;
   document.getElementById('n').textContent = ime;
   var c = document.getElementById('c');
   if (c) c.addEventListener('pointerdown', function () { zuji(50); salji({ vrsta: 'tipkalo' }); });
   if (ja && st.f === 'prijava') { a.insertAdjacentHTML('beforeend', '<button class="dodaj" id="dodaj">Dodaj obiteljsko pitanje</button>'); document.getElementById('dodaj').onclick = obrazac; }
+  var sn = document.getElementById('sn');
+  if (sn) sn.addEventListener('pointerdown', function () {
+    var t = Date.now(); if (!st.open || ja.odg >= 0 || t - (sn.t || 0) < 800) return; sn.t = t; zuji(60);
+    var m = { vrsta: 'snap', q: st.q, k: st.korak }; salji(m);
+  });
+  [].forEach.call(a.querySelectorAll('[data-m]'), function (el) {
+    el.addEventListener('pointerdown', function () { zuji(60); var m = { vrsta: 'bira', q: st.q, m: el.getAttribute('data-m') }; salji(m); setTimeout(function () { salji(m); }, 400); });
+  });
+  [].forEach.call(a.querySelectorAll('[data-r]'), function (el) {
+    el.addEventListener('pointerdown', function () {
+      var i = +el.getAttribute('data-r');
+      if (!st.open || st.pauza || ja.odg >= 0 || slozeno.indexOf(i) >= 0) return;
+      slozeno.push(i); zuji(40);
+      if (slozeno.length === 4) { var m = { vrsta: 'red', q: st.q, r: slozeno.slice(), ms: Date.now() - qt }; salji(m); setTimeout(function () { salji(m); }, 400); }
+      crtaj();
+    });
+  });
+  var isp = document.getElementById('ispocetka');
+  if (isp) isp.addEventListener('pointerdown', function () { if (slozeno.length < 4) { slozeno = []; crtaj(); } });
   [].forEach.call(a.querySelectorAll('[data-o]'), function (el) {
     el.addEventListener('pointerdown', function () {
-      if (moj >= 0 || !st.open || st.f !== 'pitanje' || st.pauza) return;
+      if (moj >= 0 || !st.open || st.f !== 'pitanje' || st.pauza || (st.tip === 'razmisli' && +el.getAttribute('data-o') >= st.dio)) return;
       moj = +el.getAttribute('data-o'); zuji(60);
       var m = { vrsta: 'odg', q: st.q, c: moj, ms: Date.now() - qt };
       salji(m); setTimeout(function () { salji(m); }, 400);
