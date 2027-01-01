@@ -1,0 +1,49 @@
+/* theme colours and drifting symbols behind the audience */
+#S>#tema{left:0;top:0;width:1280px;height:420px;overflow:hidden;pointer-events:none;transition:background .6s}
+#tema svg{position:absolute;width:74px;height:74px;opacity:.3;fill:currentColor;animation:lebdi 7s ease-in-out infinite alternate}
+@keyframes lebdi{from{transform:translateY(0) rotate(-12deg)}to{transform:translateY(46px) rotate(14deg)}}
+#S.t0 #tema{background:linear-gradient(180deg,rgba(210,20,50,.55),rgba(20,60,190,.35));color:#fff}
+#S.t1 #tema{background:linear-gradient(180deg,rgba(10,150,80,.6),rgba(10,90,60,.25));color:#d8ffe6}
+#S.t2 #tema{background:linear-gradient(180deg,rgba(220,30,150,.55),rgba(90,20,160,.25));color:#ffd6f3}
+#S.t3 #tema{background:linear-gradient(180deg,rgba(0,150,190,.6),rgba(20,40,130,.25));color:#d4f8ff}
+#S.t4 #tema{background:linear-gradient(180deg,rgba(190,120,0,.55),rgba(90,20,30,.35));color:#ffefc2}
+/* moving spotlights and phone lights in the audience */
+#S>#svjetla{left:0;top:0;width:1280px;height:652px;overflow:hidden;pointer-events:none}
+#svjetla u{position:absolute;top:-60px;width:190px;height:760px;transform-origin:50% 0;background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,0));-webkit-clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);animation:mahanje 4.5s ease-in-out infinite alternate}
+@keyframes mahanje{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+#svjetla s{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,240,180,.8);opacity:0;animation:treptaj 2.6s linear infinite}
+@keyframes treptaj{45%{opacity:0}55%{opacity:.95}65%{opacity:0}}
+/* the audience sways in two halves, so it moves like people and not like a picture */
+#publika:after{content:'';position:absolute;left:0;top:0;width:100%;height:100%;background:inherit;opacity:.55;animation:val 1.7s ease-in-out infinite alternate}
+@keyframes val{from{transform:translate(-5px,0)}to{transform:translate(5px,-5px)}}
+#publika.navija:after{animation:val .24s ease-in-out infinite alternate}
+/* contestants: breathing, a close-up for a hit, a shake for a miss, a spotlight for the one choosing */
+.p .k{transform-origin:50% 100%;animation:dise 3.2s ease-in-out infinite alternate}
+@keyframes dise{to{transform:scale(1.006,1.018)}}
+.p.hit{z-index:3}
+.p.hit .k{animation:pogodak .6s ease-out forwards,skakuce .42s .6s ease-in-out 5 alternate;filter:drop-shadow(0 0 12px #fff) drop-shadow(0 0 26px var(--boja))}
+@keyframes pogodak{60%{transform:translateY(-34px) scale(1.2)}100%{transform:translateY(-8px) scale(1.13)}}
+@keyframes skakuce{from{transform:translateY(-8px) scale(1.13)}to{transform:translateY(-26px) scale(1.13)}}
+.p.miss .k{animation:promasaj .5s ease-in-out forwards;filter:brightness(.62) saturate(.6)}
+@keyframes promasaj{15%,55%{transform:translateX(-12px) rotate(-3deg)}35%,75%{transform:translateX(12px) rotate(3deg)}100%{transform:translateY(10px) scale(.94)}}
+.p.fokus{z-index:3}
+.p.fokus:before{content:'';position:absolute;left:10px;top:-150px;width:260px;height:470px;background:linear-gradient(rgba(255,250,200,.55),rgba(255,250,200,.08));-webkit-clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);animation:treperi 1s ease-in-out infinite alternate}
+@keyframes treperi{to{opacity:.6}}
+.p.fokus .k{filter:drop-shadow(0 0 18px #ffe628)}
+/* full screen moments */
+.kadar{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:4;pointer-events:none;overflow:hidden}
+#najava-rez{animation:nestani 1.5s ease-in forwards;background:rgba(12,4,40,.94)}
+#najava-rez div{position:absolute;left:-200px;top:230px;width:1680px;height:230px;background:linear-gradient(90deg,#ff2e88,#7a2ee0,#1a9fd0);border-top:10px solid #ffe628;border-bottom:10px solid #ffe628;transform:skewY(-5deg);animation:ulet .45s cubic-bezier(.2,.9,.3,1.2)}
+#najava-rez b{position:absolute;left:0;top:282px;width:1280px;text-align:center;font:italic 900 84px/120px R,sans-serif;color:#fff;text-shadow:0 7px 0 #2a0a60;animation:udar .6s ease-out}
+@keyframes ulet{from{transform:translateX(-1500px) skewY(-5deg)}}
+@keyframes nestani{0%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateX(1300px)}}
+#pobjednik{background:rgba(12,4,40,.93);animation:iscezni 3.2s ease-in forwards}
+@keyframes iscezni{0%{opacity:0}8%{opacity:1}88%{opacity:1}100%{opacity:0}}
+#pobjednik i{position:absolute;left:-60px;top:-340px;width:1400px;height:1400px;border-radius:50%;background:repeating-conic-gradient(rgba(255,230,40,.22) 0 9deg,transparent 9deg 18deg);animation:vrti 9s linear infinite}
+@keyframes vrti{to{transform:rotate(360deg)}}
+#pobjednik .s{position:absolute;left:500px;top:150px;width:280px;height:315px;background-size:1400px 630px;transform:scale(1.75);animation:priblizi 1s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes priblizi{from{transform:scale(.4) translateY(200px)}}
+#pobjednik b{position:absolute;left:0;top:592px;width:1280px;text-align:center;font:italic 900 66px/90px R,sans-serif;color:#ffe628;text-shadow:0 6px 0 #8f1050}
+.konfeti{position:absolute;left:0;top:0;width:1280px;height:720px;z-index:4;pointer-events:none;overflow:hidden}
+.konfeti s{position:absolute;top:-20px;width:11px;height:18px;animation:pada 2.4s linear forwards}
+@keyframes pada{to{transform:translateY(760px) rotate(720deg)}}
