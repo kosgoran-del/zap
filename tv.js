@@ -199,8 +199,8 @@ function zap(k, poslije) { reci(RECI[k], poslije); }
 function utihni() { govorBr++; govor = null; usuti(); titl(''); }
 
 /* ---------- Zap on screen ---------- */
-var MJESTA = { naslov: [925, 250, 1], tema: [8, 0, .5], prijava: [1140, 0, .42], duljina: [1140, 0, .42], najava: [20, 130, .8],
-  pitanje: [2, 62, .72], tocno: [2, 62, .72], gadjanje: [2, 62, .72], poredak: [20, 90, .7], kraj: [975, 100, .8] };
+var MJESTA = { naslov: [895, 228, 1.1], tema: [4, 0, .54], prijava: [1136, 0, .46], duljina: [1136, 0, .46], najava: [8, 105, .88],
+  pitanje: [0, 44, .79], tocno: [0, 44, .79], gadjanje: [0, 44, .79], poredak: [6, 72, .77], kraj: [950, 78, .88] };
 var poza = '', pozaDo = 0, zapF = 0;
 function glumi(p, ms) {
   poza = p; pozaDo = Date.now() + ms;
@@ -219,7 +219,7 @@ function navijaj(ms) {
 }
 function smjestiZapa() {
   var m = MJESTA[faza] || MJESTA.naslov, z = document.getElementById('zap');
-  if (igraci.length > 4 && (faza === 'poredak' || faza === 'kraj')) m = [faza === 'kraj' ? 880 : 4, 0, .36];
+  if (igraci.length > 4 && (faza === 'poredak' || faza === 'kraj')) m = [faza === 'kraj' ? 876 : 2, 0, .39];
   z.style.transition = z.style.transform ? '' : 'none';
   z.style.transform = 'translate(' + m[0] + 'px,' + m[1] + 'px) scale(' + m[2] + ')';
 }
@@ -227,11 +227,11 @@ setInterval(function () {
   if (pauza) return;
   zapF++;
   var f = zapF % 40 === 0 ? 1 : 0, sad = Date.now() < pozaDo;
-  if (sad && poza === 'slavi') f = zapF % 4 < 2 ? 7 : 8;
+  if (sad && poza === 'slavi') f = zapF % 6 < 3 ? 5 : 6;
   else if (govor) f = [2, 3, 4, 3, 2, 0][(zapF * 7 >> 1) % 6];
-  else if (sad && poza === 'zadirkuje') f = 9;
+  else if (sad && poza === 'zadirkuje') f = 7;
   var z = document.getElementById('zap');
-  z.firstChild.style.backgroundPosition = (-f * 300) + 'px 0';
+  z.firstChild.style.backgroundPosition = (-(f % 4) * 300) + 'px ' + (-(f / 4 | 0) * 360) + 'px';
   z.style.marginTop = Math.round(Math.sin(zapF / 7) * 6) + 'px';
 }, 100);
 
@@ -266,7 +266,10 @@ setInterval(function () {
 }, 50);
 
 /* ---------- characters ---------- */
-var ANIM = { ceka: [0, 23, true], stisce: [24, 40], slavi: [41, 64], tuga: [65, 89] };
+// sprite sheet: 5 x 2 frames. 0 waits, 1 blinks, 2 tilts the head, 3-4 presses, 5-6 cheers, 7-8 sad
+function niz() { var a = []; for (var i = 0; i < arguments.length; i += 2) for (var j = 0; j < arguments[i + 1]; j++) a.push(arguments[i]); return a; }
+var ANIM = { ceka: niz(0, 22, 1, 2, 0, 16, 2, 18, 1, 2, 2, 6, 0, 12), stisce: niz(3, 3, 4, 10, 3, 3),
+  slavi: niz(5, 2, 6, 5, 5, 3, 6, 5, 5, 3, 6, 6), tuga: niz(7, 14, 8, 10) };
 function crtajLikove() {
   lik.innerHTML = '';
   lik.className = faza === 'prijava' || faza === 'najava' || (faza === 'kraj' && igraci.length < 3) ? 'lik-veliki' : '';
@@ -277,7 +280,7 @@ function crtajLikove() {
   igraci.forEach(function (p, i) {
     var e = document.createElement('div'); e.className = 'p';
     e.style.left = (w * i + w / 2 - 140) + 'px'; e.style.transform = 'scale(' + mj + ')';
-    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp?v=2)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
+    e.innerHTML = '<div class="k"><div class="s" style="background-image:url(a/' + BOJE[p.boja] + '.webp?v=3)"></div></div><div class="d"></div><div class="n" style="border-color:' + HEX[p.boja] + '"></div>';
     lik.appendChild(e); p.el = e; bodovi(p); energija(p); oznaka(p, p.tekst, p.klasa);
   });
   if (uRundi()) znacke();
@@ -300,13 +303,13 @@ setInterval(function () {
   if (pauza) return;
   igraci.forEach(function (p) {
     if (!p.el) return;
-    var a = ANIM[p.anim], len = a[1] - a[0] + 1, k = p.f++;
-    if (p.anim === 'ceka') k = (k + p.boja * 7) % len;
+    var a = ANIM[p.anim], len = a.length, k = p.f++;
+    if (p.anim === 'ceka') k = (k + p.boja * 11) % len;
     else if (k >= len) {
       if (p.anim === 'stisce') { anim(p, 'ceka'); k = 0; a = ANIM.ceka; } else k = len - 1;
     }
-    var fr = a[0] + k;
-    p.el.firstChild.firstChild.style.backgroundPosition = (-(fr % 10) * 280) + 'px ' + (-(fr / 10 | 0) * 315) + 'px';
+    var fr = a[k];
+    p.el.firstChild.firstChild.style.backgroundPosition = (-(fr % 5) * 280) + 'px ' + (-(fr / 5 | 0) * 315) + 'px';
   });
 }, 1000 / 12);
 
